@@ -10,4 +10,4 @@ Open `game/index.html` or run `node serve.ts --port 8000` and visit `http://loca
 
 **Controls:** W/S climb/descend, A/D bank, Shift/Ctrl or R/F raise/lower throttle, G toggle gear, Space brake/flaps, P pause, M mute, Enter start/retry/advance. Release the stick to level out. On final, align with the strip, lower the gear and use short bursts of brake to ease down.
 
-Preview with `?shot=play&seed=7`, replacing play with title, rings or landing. `window.__game` exposes state, step(seconds), render() and start().
+Preview with `?shot=play&seed=7`, replacing play with title, rings, crisis or landing. The crisis cover keeps the full checklist, `YOUR CALL`, and warning HUD visible. `window.__game` exposes state, step(seconds), render() and start().

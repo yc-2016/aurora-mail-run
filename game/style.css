@@ -119,6 +119,19 @@ body.silent #mute::after { position:absolute; left:1.64em; content:''; height:1.
 #hud { pointer-events:none; text-transform:uppercase; font-size:clamp(12px,1.13vw,20px); font-weight:700; font-variant-numeric:tabular-nums }
 #hud article { position:absolute; top:3.5%; padding:1em 1.23em }
 #scoreboard { left:2.25%; width:18em }
+#checklist { position:absolute;left:2.25%;top:18%;width:18em;padding:1em 1.2em;font-size:.76em }
+#flightStats { position:absolute;top:1.6%;left:50%;transform:translateX(-50%);padding:.55em 1em;color:var(--paper);font-size:.64em;font-weight:900;letter-spacing:.1em;white-space:nowrap }
+#flightStats i { color:var(--gold);font-style:normal;padding:0 .28em }
+#checklist>b,.choice-kicker { color:var(--gold);font-size:.83em;letter-spacing:.14em }
+.check { display:flex;align-items:center;gap:.7em;margin-top:.85em;color:var(--dim);font-size:.88em;letter-spacing:.04em }
+.check i { display:grid;place-items:center;width:1.45em;height:1.45em;border:1px solid #d6f1ff65;border-radius:4px;font-style:normal }
+.check.done { color:var(--aqua) }.check.done i { background:#61ffe625;border-color:var(--aqua) }
+#choice { position:absolute;right:2.25%;top:20%;width:20em;padding:1.1em 1.2em;z-index:3 }
+#choice h2 { font-size:1.45em;color:var(--paper);margin:.55em 0 .2em }
+#choice p { color:var(--dim);font-size:.82em;line-height:1.4 }
+#choiceOptions button { display:block;width:100%;text-align:left;padding:.65em;margin:.45em 0;border-radius:8px;background:#ffffff12;border:1px solid #ffffff28;font-size:.76em;font-weight:800 }
+#choiceOptions button b { display:block;color:var(--gold);padding:.35em 0 0 2em;font-size:.82em }
+#choice small { color:var(--dim);font-size:.58em;letter-spacing:.07em }
 .level { color:var(--gold); gap:.7em; font-size:.81em; letter-spacing:.084em; font-weight:900 }
 .level svg { width:3.3em; height:1.24em }
 #score { font-size:1.72em; font-style:italic; letter-spacing:-.025em; margin:.15em 0; white-space:nowrap }
@@ -138,17 +151,19 @@ body.silent #mute::after { position:absolute; left:1.64em; content:''; height:1.
 #bearing { width:2em; height:2em; color:var(--aqua); transition:transform .15s }
 #panel {
   position:absolute; left:50%; transform:translateX(-50%); bottom:3.85%;
-  padding:1em 0; color:var(--dim); font-size:.92em; white-space:nowrap;
+  padding:.62em .7em; color:var(--dim); font-size:.78em; white-space:nowrap;gap:.3em;
 }
-#panel>div { padding:0 1.93em; min-width:8.7em }
+#panel>div { padding:0 .8em; min-width:6em }
 #panel>div+div { border-left:1px solid #c6e8ff40 }
-#panel b { display:block; font-size:.77em; letter-spacing:.13em; margin-bottom:.42em }
-#panel strong { font-size:1.59em; color:var(--paper) }
+#panel b { display:block; font-size:.72em; letter-spacing:.11em;margin-bottom:.25em }
+#panel strong { font-size:1.26em; color:var(--paper);display:block }
+#panel .gauge { position:relative;border:1px solid #a9d5ec55;border-radius:50%;width:5.35em;height:5.35em;min-width:5.35em;padding:.65em .25em;text-align:center;background:radial-gradient(circle,#17405a 0,#09243d 70%);box-shadow:inset 0 0 0 3px #ffffff0b,0 0 10px #51e4d51a }
+#panel .gauge small { font-size:.6em;color:var(--aqua);letter-spacing:.08em }
 #panel .boosting strong { color:var(--gold); text-shadow:0 0 12px #ffca4380 }
 #panel .boosting b::after { content:'  BOOST'; color:var(--gold) }
-#panel .power { width:12.4em }
+#panel .power { width:8em;min-width:8em }
 #percent { color:var(--paper); float:right; letter-spacing:.02em }
-#panel .track { margin:.94em 0 .46em; height:.62em; border-radius:2px }
+#panel .track { margin:.5em 0 .4em; height:.5em; border-radius:2px }
 #thrust { background:var(--aqua) }
 #gear { color:var(--gold); font-size:1.28em }
 .gear kbd { font-size:.82em; margin-left:.36em }
@@ -160,6 +175,12 @@ body.silent #mute::after { position:absolute; left:1.64em; content:''; height:1.
 #warning,#feedback { position:absolute; left:50%; transform:translateX(-50%); font-weight:900; letter-spacing:.07em; text-align:center }
 #warning { bottom:16%; background:#912d23ed; padding:.7em 1.22em; border-radius:7px; font-size:.87em }
 #warning.landing { background:#06283be6; color:var(--aqua) }
+#warning.danger { background:#d5232df0;color:#fff;animation:alarm .55s steps(2,end) infinite }
+@keyframes alarm { 50% { opacity:.34 } }
+#hud.cockpit #panel { bottom:2%; }
+#hud.cockpit #sight { opacity:.45 }
+#hud.cockpit #panel { background:linear-gradient(120deg,rgba(8,22,35,.96),rgba(9,39,52,.91));border-color:#70d8cc75;box-shadow:0 -8px 34px #03111b90,inset 0 2px #ffffff16 }
+#hud.cockpit #panel .gauge { box-shadow:inset 0 0 0 3px #ffffff12,0 0 13px #43efdb42 }
 #feedback { top:21%; font-size:1.68em; font-style:italic; text-shadow:0 2px 4px #06243c,0 0 14px #06243c80; color:var(--aqua) }
 #curtain,#fallback { display:grid; place-items:center; background:#03162e70; backdrop-filter:blur(5px) }
 #report { text-align:center; width:min(430px,91vw); padding:2em; font-size:min(16px,2.1vh); border-radius:22px }

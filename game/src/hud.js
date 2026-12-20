@@ -1,6 +1,6 @@
 (() => {
   const {clamp}=Mail;
-  const ids=['title','hud','curtain','pauseScreen','resume','timer','levelName','score','ringCount','progress','target','combo','time','next','distance','bearing','speed','altitude','heading','percent','thrust','gear','warning','feedback','headline','stamp','reason','results','action','launch','again','home','stages','mute'];
+  const ids=['title','hud','curtain','pauseScreen','resume','timer','levelName','score','ringCount','progress','target','combo','time','next','distance','bearing','speed','altitude','heading','vertical','fuelRead','hullRead','windRead','percent','thrust','gear','warning','feedback','headline','stamp','reason','results','action','launch','again','home','stages','mute','checklist','checkItems','choice','choiceTime','choiceTitle','choiceCopy','choiceOptions'];
   const dom=Object.fromEntries(ids.map(id=>[id,document.getElementById(id)]));
   function setup(levels) {
     dom.stages.innerHTML=levels.map((level,index)=>`<div class="stage"><i></i><div>${level.name}<small>ROUTE ${String(index+1).padStart(2,'0')} · TARGET</small></div><strong>${level.target.toLocaleString()}</strong></div>`).join('');
@@ -9,6 +9,7 @@
     dom.home.addEventListener('click',()=>window.__game.home());
     dom.mute.addEventListener('click',()=>window.__game.mute());
     dom.resume.addEventListener('click',()=>window.__game.pause());
+    dom.choiceOptions.addEventListener('click',event=>{const option=event.target.closest('[data-choice]');if(option)window.__game.choose(Number(option.dataset.choice));});
   }
   function report(state,levels) {
     dom.stamp.textContent=state.mode==='clear'?'ROUTE COMPLETE':state.mode==='victory'?'DELIVERY CONFIRMED':'FLIGHT REPORT';
@@ -22,7 +23,7 @@
   }
   function render(state,levels,paused=false) {
     const level=levels[state.level];
-    dom.title.hidden=state.mode!=='title';
+    dom.title.hidden=state.shot ? state.shot!=='title' : state.mode!=='title';
     dom.hud.hidden=!['play'].includes(state.mode);
     document.body.classList.toggle('in-flight',state.mode==='play');
     dom.curtain.hidden=!['clear','victory','crash'].includes(state.mode);
@@ -46,12 +47,26 @@
     dom.speed.parentElement.classList.toggle('boosting',state.boost);
     dom.altitude.textContent=Math.round(state.position.y*3.281).toString().padStart(4,'0');
     dom.heading.textContent=`${String(Math.round((state.heading*180/Math.PI+3600)%360)).padStart(3,'0')}°`;
+    dom.vertical.textContent=`${Math.round(state.verticalSpeed*196.85)}`;
+    dom.fuelRead.textContent=Math.round(state.fuel);
+    dom.hullRead.textContent=Math.round(state.hull);
+    dom.windRead.textContent=`${Math.round(state.wind||0)} KT`;
     dom.percent.textContent=`${Math.round(state.throttle*100)}%`;
     dom.thrust.style.width=`${state.throttle*100}%`;
     dom.gear.textContent=state.gear>.5?'DOWN':'UP';
-    dom.warning.hidden=!state.stall && !state.courseDone;
-    dom.warning.textContent=state.stall?'STALL  /  PITCH DOWN':'GEAR DOWN  •  LINE UP  •  EASE DOWN';
-    dom.warning.classList.toggle('landing',state.courseDone);
+    const warning=state.shot==='crisis'||state.fuel<20?'LOW FUEL':state.hull<75?'HULL DAMAGE':state.stall?'STALL  /  PITCH DOWN':state.courseDone?'GEAR DOWN  •  LINE UP  •  EASE DOWN':'';
+    dom.warning.hidden=!warning;dom.warning.textContent=warning;dom.warning.className=state.hull<75||state.fuel<20?'danger':state.courseDone?'landing':'';
+    const checklist=[
+      [state.next>=level.gates.length,`CLEAR RINGS  ${state.next} / ${level.gates.length}`],
+      [state.score>=level.target,`REACH SCORE  ${level.target}`],
+      [!!state.landed,'LAND ON RUNWAY'],
+      [state.hull>50,'KEEP HULL ABOVE 50%']
+    ];
+    dom.checkItems.innerHTML=checklist.map(([done,label])=>`<div class="check ${done?'done':''}"><i>${done?'✓':''}</i>${label}</div>`).join('');
+    if(state.choice){const storm=state.choice.type==='storm';dom.choice.hidden=false;dom.choiceTitle.textContent=storm?'STORM SHORTCUT':'LOW FUEL';dom.choiceCopy.textContent=storm?'A violent squall hides a faster ring line.':'The reserve tank is falling. Decide what the mail is worth.';dom.choiceTime.textContent=`${Math.ceil(state.choice.remaining)}s`;dom.choiceOptions.innerHTML=storm?'<button data-choice="1"><kbd>1</kbd> STORM SHORTCUT <b>+300 · −15 FUEL</b></button><button data-choice="2"><kbd>2</kbd> SAFE ROUTE</button>':'<button data-choice="1"><kbd>1</kbd> DROP MAIL <b>−200 · +38 FUEL</b></button><button data-choice="2"><kbd>2</kbd> PRESS ON</button>';}
+    else dom.choice.hidden=true;
+    dom.checklist.hidden=false;
+    dom.hud.classList.toggle('cockpit',state.cameraMode==='cockpit');
     if (state.feedback) {
       dom.feedback.hidden=false;
       dom.feedback.textContent=state.feedback;

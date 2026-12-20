@@ -33,7 +33,7 @@
     <div class="poster">
       <div class="brand"><svg><use href="#wings"/></svg> Northern Air Post</div>
       <h1>Aurora<span>Mail Run</span></h1>
-      <div class="chips"><span>3 levels</span><em></em><span>27 rings</span><em></em><span>1 landing</span></div>
+      <div class="chips"><span>3 levels</span><em></em><span>27 rings</span><em></em><span>choice events</span><em></em><span>1 sortie</span></div>
       <section id="routes" class="glass">
         <header><span>Flight plan</span><span>Clear score</span></header>
         <div id="stages"></div>
@@ -47,12 +47,17 @@
       <span><kbd>Shift</kbd> or <kbd>R</kbd> Throttle</span>
       <span><kbd>G</kbd> Gear</span>
       <span><kbd>Space</kbd> BOOST</span>
+      <span><kbd>C</kbd> CAMERA</span>
+      <span><kbd>1</kbd><kbd>2</kbd> YOUR CALL</span>
       <span><kbd>Ctrl</kbd><kbd>F</kbd> or <kbd>B</kbd> Brake</span>
       <span><kbd>P</kbd> Pause</span>
     </aside>
   </main>
   <button id="mute" class="glass" aria-label="Mute sound" title="Toggle sound (M)"><svg><use href="#sound"/></svg><kbd>M</kbd></button>
   <section id="hud" hidden>
+    <div id="flightStats" class="glass">3 LEVELS <i>·</i> 27 RINGS <i>·</i> CHOICE EVENTS <i>·</i> 1 SORTIE</div>
+    <aside id="checklist" class="glass"><b>MISSION CHECKLIST</b><div id="checkItems"></div></aside>
+    <aside id="choice" class="glass" hidden><div class="choice-kicker">YOUR CALL <strong id="choiceTime"></strong></div><h2 id="choiceTitle"></h2><p id="choiceCopy"></p><div id="choiceOptions"></div><small>1 / 2 TO CHOOSE · TIMEOUT PICKS SAFE</small></aside>
     <article id="scoreboard" class="glass">
       <div class="level"><svg><use href="#wings"/></svg><span id="levelName"></span></div>
       <div class="row"><strong id="score">0000</strong><span id="ringCount"></span></div>
@@ -68,11 +73,14 @@
     <div id="feedback" hidden></div>
     <div id="warning" hidden></div>
     <footer id="panel" class="glass">
-      <div><b>Airspeed</b><strong id="speed"></strong> kt</div>
-      <div><b>Altitude</b><strong id="altitude"></strong> ft</div>
-      <div><b>Heading</b><strong id="heading"></strong></div>
-      <div class="power"><b>Throttle <span id="percent"></span></b><div class="track"><i id="thrust"></i></div></div>
-      <div class="gear"><b>Gear <kbd>G</kbd></b><span id="gear"></span></div>
+      <div class="gauge"><b>SPEED</b><strong id="speed"></strong><small>KT</small></div>
+      <div class="gauge"><b>ALTITUDE</b><strong id="altitude"></strong><small>FT</small></div>
+      <div class="gauge"><b>HEADING</b><strong id="heading"></strong><small>DEG</small></div>
+      <div class="gauge"><b>V/S</b><strong id="vertical"></strong><small>FT/M</small></div>
+      <div class="gauge"><b>FUEL</b><strong id="fuelRead"></strong><small>%</small></div>
+      <div class="gauge"><b>HULL</b><strong id="hullRead"></strong><small>%</small></div>
+      <div class="gauge"><b>GEAR</b><strong id="gear"></strong><small>UP / DOWN</small></div>
+      <div class="power"><b>THROTTLE <span id="percent"></span></b><div class="track"><i id="thrust"></i></div><small>WIND <span id="windRead"></span></small></div>
     </footer>
   </section>
   <section id="curtain" hidden>

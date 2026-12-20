@@ -1,6 +1,6 @@
 (() => {
   const { texture, flare } = Mail;
-  const gold = '#ffae09', red = '#e93419', white = '#fff6db', ink = '#14243c';
+  const gold = '#ffbd20', red = '#ed2638', white = '#fffdf5', ink = '#173b62';
   function mailMark(context, left, top, size) {
     context.save();
     context.translate(left,top);
@@ -98,12 +98,10 @@
       [5.47,.26,.33,.31],[6.06,.12,.19,.36],[6.21,.01,.02,.36]
     ];
     const shell = texture(1024,512,(context,width,height) => {
-      context.fillStyle=gold;
+      context.fillStyle=white;
       context.fillRect(0,0,width,height);
       context.fillStyle=red;
-      context.fillRect(0,0,123,height);
-      context.fillStyle=ink;
-      context.fillRect(114,0,15,height);
+      context.fillRect(0,0,112,height);
       context.fillRect(0,209,width,94);
       for (const side of [-1,1]) {
         context.save();
@@ -114,8 +112,8 @@
         context.fillRect(130,131,width,65);
         context.fillStyle=red;
         context.fillRect(130,141,width,39);
-        context.fillStyle=ink;
-        context.fillRect(130,183,width,7);
+        context.fillStyle=red;
+        context.fillRect(130,183,width,12);
         context.restore();
       }
       context.fillStyle='#59221166';
@@ -134,6 +132,7 @@
     });
     skin(body,coords,faces,paint(0xffffff,{map:shell}));
     oval(glass,0,.82,-.4,.974,.96,2.11);
+    oval(crimson,0,1.62,.02,.82,.16,1.18);
     for (const side of [-1,1]) {
       rod(yellow,[side*.77,.56,-1.89],[side*.65,1.57,-1.13],.075);
       rod(yellow,[side*.97,.53,.2],[side*.79,1.53,.1],.075);
@@ -183,6 +182,10 @@
     shape.closePath();
     const fin = add(new THREE.ExtrudeGeometry(shape,{depth:.125,bevelSize:.05,bevelThickness:.05,bevelSegments:2}),crimson,.063,0,0);
     fin.rotation.y=-Math.PI/2;
+    const emblem = new THREE.Mesh(new THREE.CircleGeometry(.31,32),ivory);
+    emblem.position.set(.19,1.73,5.03);
+    emblem.rotation.y=-Math.PI/2;
+    root.add(emblem);
     for (const side of [-1,1]) {
       const stripe = box(ivory,.125*side,1.58,5.14,.017,.24,1.8);
       stripe.rotation.x=-.25;
@@ -223,6 +226,8 @@
       gear.scale.x = .27+.73*extension;
       gear.visible = extension>.03;
       lamps[2].material.opacity = .24+.76*Math.max(0,Math.cos(clock*5))**14;
+      lamps[0].material.opacity=.22+.78*Math.max(0,Math.cos(clock*3.8))**12;
+      lamps[1].material.opacity=.22+.78*Math.max(0,Math.cos(clock*3.8+Math.PI))**12;
     }
     return {root,animate};
   }

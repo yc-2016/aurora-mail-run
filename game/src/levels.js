@@ -3,10 +3,10 @@
     {
       name: 'Suncrest Bay', target: 650, radius: 32, time: 84, wind: 0.7,
       path: [[0,85],[26,77],[76,100],[52,81],[-18,66],[-64,86],[-8,104]],
-      sky: ['#16589b','#64c9eb','#ffe3aa','#ffac67'],
-      sun: [0.39,0.205,-1], water: ['#064968','#32c9c4'],
-      fog: '#ffdfb9', light: '#ffdda1', ambient: '#fff6ff',
-      rock: ['#3e4969','#ae7360','#efa775'], grass: ['#225554','#84a640','#ebc95c']
+      sky: ['#0879dc','#38b9ff','#a9e9ff','#ffe58f'],
+      sun: [0.39,0.205,-1], water: ['#0b8fce','#42d8e6'],
+      fog: '#9edcff', light: '#fff1b6', ambient: '#efffff',
+      rock: ['#55794e','#7eaa53','#a7c96b'], grass: ['#16843c','#35ad45','#8bd34a']
     },
     {
       name: 'Ember Canyon', target: 950, radius: 27, time: 78, wind: 2,

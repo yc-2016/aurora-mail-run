@@ -16,9 +16,9 @@
     });
   }
   function course(scene,level) {
-    const shared = new THREE.TorusGeometry(1,.026,10,112);
-    const border = new THREE.TorusGeometry(1,.007,6,112);
-    const arc = new THREE.TorusGeometry(1,.017,6,15,Math.PI*.132);
+    const shared = new THREE.TorusGeometry(1,.032,12,112);
+    const gold = new THREE.MeshStandardMaterial({color:0xffc928,metalness:.68,roughness:.22,emissive:0x442600});
+    const coinMaterial = new THREE.MeshStandardMaterial({color:0xffdf48,metalness:.58,roughness:.2,emissive:0x3f2200,side:THREE.DoubleSide});
     const beam = texture(64,256, context => {
       const gradient = context.createLinearGradient(0,0,64,0);
       gradient.addColorStop(0,'transparent');
@@ -32,32 +32,15 @@
       const group = new THREE.Group();
       group.position.set(east,alt,-distance);
       scene.add(group);
-      const luminous = (color,opacity=1) => new THREE.MeshBasicMaterial({
-        color,transparent:true,opacity,depthWrite:false,toneMapped:false,fog:false
-      });
-      const neon = luminous(0x24ffef);
-      const rim = luminous(0xedffff);
-      const halo = luminous(0x00ffdb,.1);
-      halo.blending=THREE.AdditiveBlending;
-      group.add(new THREE.Mesh(shared,neon));
-      for (const [radius,material] of [[.958,rim],[1.041,rim],[1.094,neon]]) {
-        const mesh = new THREE.Mesh(border,material);
-        mesh.scale.setScalar(radius);
-        group.add(mesh);
-      }
-      const accent = new THREE.Group();
-      group.add(accent);
-      for (let count=0;count<8;count++) {
-        const segment = new THREE.Mesh(arc,rim);
-        segment.rotation.z = count*Math.PI/4-.207;
-        segment.scale.setScalar(1.094);
-        accent.add(segment);
-        const angle = count*Math.PI/4;
-        const light = flare(accent,0x13ffe8,.67,Math.cos(angle),Math.sin(angle),.017);
-        light.material.opacity=.83;
-      }
-      for (const thickness of [.08,.15,.23]) {
-        accent.add(new THREE.Mesh(new THREE.TorusGeometry(1,thickness,8,90),halo));
+      group.add(new THREE.Mesh(shared,gold));
+      const coins = new THREE.Group();
+      group.add(coins);
+      for (let count=0;count<12;count++) {
+        const angle=count*Math.PI/6;
+        const coin=new THREE.Mesh(new THREE.CylinderGeometry(.052,.052,.014,20),coinMaterial);
+        coin.position.set(Math.cos(angle)*.83,Math.sin(angle)*.83,0);
+        coin.rotation.x=Math.PI/2;
+        coins.add(coin);
       }
       const label = new THREE.Sprite(new THREE.SpriteMaterial({
         map:numberMap(index+1),fog:false,depthWrite:false,toneMapped:false
@@ -69,10 +52,11 @@
       pillar.scale.set(10,alt-level.radius,1);
       pillar.position.set(east,(alt-level.radius)*.5,-distance);
       scene.add(pillar);
-      return {group,accent,rim,neon,halo,label,pillar};
+      return {group,coins,label,pillar,burst:null,burstDone:false};
     });
     return (state,clock) => {
-      rings.forEach(({group,accent,rim,neon,halo,label,pillar},index) => {
+      rings.forEach((ring,index) => {
+        const {group,coins,label,pillar}=ring;
         const offset = index-state.next;
         const current = offset===0;
         const distance = level.gates[index].distance-state.distance;
@@ -80,18 +64,36 @@
         group.visible=visible;
         pillar.visible=visible && current;
         if (!visible) return;
-        accent.visible=current;
-        const pulse = Math.sin(clock*3.2);
-        group.scale.setScalar(level.radius*(current ? 1+.012*pulse : 1));
-        halo.opacity=.117+.043*pulse;
-        neon.color.setHex(offset<0 ? (state.lastHit ? 0x3ae78b : 0xe25865) : 0x04ffe2);
-        neon.opacity=current ? 1 : .53;
-        rim.opacity=current ? .97 : .28;
+        group.scale.setScalar(level.radius);
+        coins.rotation.z=clock*(current?1.35:.65);
         label.visible=offset>=0;
         label.material.opacity=current ? 1 : Math.max(.31,.89-.14*offset);
         const scale = Math.max(.48,Math.min(1.48,distance/level.radius*.056));
         label.scale.setScalar(scale);
         label.position.y=1.18+scale*.52;
+        if (index===state.next-1 && state.lastHit && !ring.burst && !ring.burstDone) {
+          ring.burst=new THREE.Group();
+          ring.burstDone=true;
+          ring.burst.position.copy(group.position);
+          scene.add(ring.burst);
+          for(let coinIndex=0;coinIndex<18;coinIndex++) {
+            const coin=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,.2,12),coinMaterial);
+            const angle=coinIndex*Math.PI*2/18;
+            coin.position.set(Math.cos(angle)*3,Math.sin(angle)*3,0);
+            coin.userData.velocity=new THREE.Vector3(Math.cos(angle)*11,Math.sin(angle)*11,(coinIndex%3-1)*4);
+            ring.burst.add(coin);
+          }
+          ring.burst.userData.started=clock;
+        }
+        if(ring.burst) {
+          const age=clock-ring.burst.userData.started;
+          if(age>1) { scene.remove(ring.burst);ring.burst=null; }
+          else ring.burst.children.forEach(coin=>{
+            coin.position.addScaledVector(coin.userData.velocity,.016);
+            coin.rotation.y=age*12;
+            coin.scale.setScalar(Math.max(.01,1-age));
+          });
+        }
       });
     };
   }

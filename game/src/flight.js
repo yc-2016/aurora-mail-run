@@ -33,8 +33,14 @@
     state.position.y=clamp(state.position.y,8,310);
     state.distance=-state.position.z;
     const floor=state.terrain(state.position.x,state.distance);
+    state.verticalSpeed=state.pitch*state.speed*.62-(stall?.75:0)-(state.brake?.1:0);
+    if (state.position.y<floor+18 && Math.abs(state.bank)>.72 && !(state.scrapeCooldown>0)) {
+      state.hull=Math.max(0,state.hull-8);
+      state.scrapeCooldown=1.4;
+    }
+    state.scrapeCooldown=Math.max(0,(state.scrapeCooldown||0)-state.dt);
     const runwayZone=state.level===levels.length-1 && state.courseDone && state.distance>level.strip-80 && state.distance<level.strip+470 && Math.abs(state.position.x)<25;
-    if (state.position.y<=floor+7 && !runwayZone) crash(state,floor>1?'Clipped the mountain ridge.':'Too low over the water.');
+    if (state.position.y<=floor+7 && !runwayZone) { state.hull=Math.max(0,state.hull-35);crash(state,floor>1?'Clipped the mountain ridge.':'Too low over the water.'); }
     const current=level.gates[state.next];
     if (current && state.position.z < -current.distance+38 && state.position.z > -current.distance-46) {
       const dx=state.position.x-current.east, dy=state.position.y-current.alt;
@@ -49,6 +55,7 @@
         Mail.audio.pass(state.streak);
       } else {
         state.score=Math.max(0,state.score-35);
+        state.hull=Math.max(0,state.hull-12);
         state.streak=0;
         state.lastHit=false;
         state.feedback='RING MISSED  −35';

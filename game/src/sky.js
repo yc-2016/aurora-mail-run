@@ -2,9 +2,9 @@
   const { random, texture, flare } = Mail;
   function cloudMap(rng,index) {
     const palette = [
-      ['#b2b6cb','#ffdbc0','#fff8dc'],
-      ['#785794','#ff9f91','#ffdfb4'],
-      ['#304376','#697baa','#a0e3e7']
+      ['#d9f3ff','#f5fbff','#ffffff'],
+      ['#d9f3ff','#f5fbff','#ffffff'],
+      ['#d9f3ff','#f5fbff','#ffffff']
     ][index];
     return texture(512,192, context => {
       const puffs = [];
@@ -112,11 +112,16 @@
       const size = radius*(.18+rng()*.49);
       const offset = new THREE.Vector3(Math.sin(angle)*radius,height*radius,-Math.cos(angle)*radius);
       if (offset.clone().normalize().distanceTo(sunDir)<.19) continue;
-      const puff = new THREE.Sprite(new THREE.SpriteMaterial({
-        map:maps[count%5],opacity:.49+rng()*.44,transparent:true,
-        depthWrite:false,fog:false,toneMapped:false
-      }));
-      puff.scale.set(size,size*(.21+rng()*.16),1);
+      const puff = new THREE.Group();
+      const cloudMaterial = new THREE.MeshLambertMaterial({color:0xffffff});
+      const puffs = 5+Math.floor(rng()*5);
+      for(let puffIndex=0;puffIndex<puffs;puffIndex++) {
+        const radius=size*(.09+rng()*.075);
+        const sphere=new THREE.Mesh(new THREE.SphereGeometry(radius,14,10),cloudMaterial);
+        sphere.position.set((puffIndex-(puffs-1)/2)*radius*1.3,rng()*radius*.55,0);
+        puff.add(sphere);
+      }
+      puff.scale.setScalar(1.55);
       clouds.push({puff,offset});
       scene.add(puff);
     }

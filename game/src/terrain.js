@@ -5,7 +5,7 @@
     const ratio = clamp((value-low)/(high-low),0,1);
     return ratio*ratio*(3-2*ratio);
   }
-  function buildTerrain(scene, level, index, seed) {
+  function buildTerrain(scene, level, index, seed, preview=false) {
     const rng = random(seed + index*91);
     const field = Float32Array.from({ length: 65536 }, () => rng()*2-1);
     function noise(east, distance) {
@@ -195,6 +195,55 @@
     put('tube','#183659',55,35,strip+126,9,6,9);
     put('tube','#ffb453',55,37,strip+126,9.1,1,9.1);
     flare(scene,0xff1818,15,55,40,-strip-126);
+    const archMaterial=new THREE.MeshLambertMaterial({color:0xffffff});
+    const checkMaterial=new THREE.MeshLambertMaterial({color:0xed2638});
+    for(const side of [-1,1]) {
+      const post=new THREE.Mesh(new THREE.BoxGeometry(2,12,2),archMaterial);
+      post.position.set(side*24,12,-strip+12);scene.add(post);
+      const cap=new THREE.Mesh(new THREE.BoxGeometry(2,2,2),checkMaterial);
+      cap.position.set(side*24,18,-strip+12);scene.add(cap);
+    }
+    for(let tile=0;tile<10;tile++) {
+      const block=new THREE.Mesh(new THREE.BoxGeometry(4.8,2,2),tile%2?checkMaterial:archMaterial);
+      block.position.set(-21.6+tile*4.8,18,-strip+12);scene.add(block);
+    }
+    const castleEast=102,castleDistance=strip+28,castleGround=height(castleEast,castleDistance);
+    put('box','#fff1cc',castleEast,castleGround+8,castleDistance,24,16,18);
+    put('box','#fff1cc',castleEast-12,castleGround+14,castleDistance,8,28,8);
+    put('box','#fff1cc',castleEast+12,castleGround+14,castleDistance,8,28,8);
+    put('roof','#ef3448',castleEast-12,castleGround+30,castleDistance,7,9,7,Math.PI/4);
+    put('roof','#ef3448',castleEast+12,castleGround+30,castleDistance,7,9,7,Math.PI/4);
+    if(preview) {
+      const gate=level.gates[2];
+      const propEast=gate.east+82,propDistance=gate.distance+5,propGround=height(propEast,propDistance);
+      const pipeMat=new THREE.MeshLambertMaterial({color:0x18a94a});
+      const rimMat=new THREE.MeshLambertMaterial({color:0x39d866});
+      const pipe=new THREE.Mesh(new THREE.CylinderGeometry(10,10,26,20),pipeMat);
+      pipe.position.set(propEast,propGround+13,-propDistance);scene.add(pipe);
+      const rim=new THREE.Mesh(new THREE.CylinderGeometry(13,13,5,20),rimMat);
+      rim.position.set(propEast,propGround+27,-propDistance);scene.add(rim);
+      const blockMaterial=new THREE.MeshLambertMaterial({color:0xef8a21});
+      const block=new THREE.Mesh(new THREE.BoxGeometry(15,15,15),blockMaterial);
+      block.position.set(gate.east-60,gate.alt+44,-gate.distance-28);scene.add(block);
+      const starShape=new THREE.Shape();
+      for(let point=0;point<10;point++) {
+        const angle=-Math.PI/2+point*Math.PI/5,radius=point%2?3.3:7;
+        const x=Math.cos(angle)*radius,y=Math.sin(angle)*radius;
+        if(point===0) starShape.moveTo(x,y); else starShape.lineTo(x,y);
+      }
+      starShape.closePath();
+      const star=new THREE.Mesh(new THREE.ShapeGeometry(starShape),new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}));
+      star.position.set(block.position.x,block.position.y,block.position.z+7.6);scene.add(star);
+      const miniCastleEast=gate.east-104,miniCastleDistance=gate.distance+34,miniGround=height(miniCastleEast,miniCastleDistance);
+      put('box','#fff1cc',miniCastleEast,miniGround+7,miniCastleDistance,20,14,14);
+      for(const side of [-1,1]) {
+        put('tower','#fff1cc',miniCastleEast+side*10,miniGround+14,miniCastleDistance,6,28,6);
+        put('roof','#ef3448',miniCastleEast+side*10,miniGround+30,miniCastleDistance,6,8,6,Math.PI/4);
+      }
+      block.userData.bobBase=block.position.y;
+      block.userData.bob=true;
+      height.update=clock=>{ block.position.y=block.userData.bobBase+Math.sin(clock*2.3)*2.5;block.rotation.y=clock*.35; };
+    }
     for (const [shape,items] of batches) {
       const mesh = new THREE.InstancedMesh(shapes[shape],new THREE.MeshLambertMaterial({toneMapped:false}),items.length);
       items.forEach(([matrix,tint],idx) => {
@@ -203,6 +252,7 @@
       });
       scene.add(mesh);
     }
+    if(!height.update) height.update=()=>{};
     return height;
   }
   Mail.buildTerrain = buildTerrain;
