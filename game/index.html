@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Aurora Mail Run</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="world" aria-label="Flight over the northern coast"></canvas>
+  <div class="lens"></div>
+  <svg width="0" height="0" class="symbols" aria-hidden="true">
+    <symbol id="wings" viewBox="0 0 116 38">
+      <path fill="currentColor" d="M0 5H31L33 12H7ZM10 15H34L36 22H17ZM21 25H36L38 32H28ZM116 5H85L83 12H109ZM106 15H82L80 22H99ZM95 25H80L78 32H88Z"/>
+      <path fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" d="M38 5H78V33H38ZM38 6L58 21L78 6"/>
+    </symbol>
+    <symbol id="arrow" viewBox="0 0 24 24">
+      <path d="M4 12H20M13 5L20 12L13 19" stroke="currentColor" stroke-width="2.7" fill="none" stroke-linecap="square"/>
+    </symbol>
+    <symbol id="clock" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13.5" r="8.5"/><path d="M12 8V14L15 16M9 2H15M18 7L21 4"/></g>
+    </symbol>
+    <symbol id="pin" viewBox="0 0 24 24">
+      <path d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13ZM9 9a3 3 0 1 0 6 0 3 3 0 1 0-6 0" fill="currentColor" fill-rule="evenodd"/>
+    </symbol>
+    <symbol id="sound" viewBox="0 0 24 24">
+      <path d="M3 9H7L13 4V20L7 15H3Z" fill="currentColor"/>
+      <path id="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19" fill="none" stroke="currentColor" stroke-width="1.7"/>
+    </symbol>
+  </svg>
+  <main id="title">
+    <div class="poster">
+      <div class="brand"><svg><use href="#wings"/></svg> Northern Air Post</div>
+      <h1>Aurora<span>Mail Run</span></h1>
+      <div class="chips"><span>3 levels</span><em></em><span>27 rings</span><em></em><span>1 landing</span></div>
+      <section id="routes" class="glass">
+        <header><span>Flight plan</span><span>Clear score</span></header>
+        <div id="stages"></div>
+      </section>
+      <button id="launch" class="primary"><span>Start flight</span><kbd>Enter</kbd><svg><use href="#arrow"/></svg></button>
+    </div>
+    <aside id="manual" class="glass">
+      <b>Controls</b>
+      <span><kbd>W</kbd><kbd>S</kbd> Climb / Descend</span>
+      <span><kbd>A</kbd><kbd>D</kbd> Bank</span>
+      <span><kbd>Shift</kbd><kbd>Ctrl</kbd> or <kbd>R</kbd><kbd>F</kbd> Throttle</span>
+      <span><kbd>G</kbd> Gear</span>
+      <span><kbd>Space</kbd> Brake / Flaps</span>
+      <span><kbd>P</kbd> Pause</span>
+    </aside>
+  </main>
+  <button id="mute" class="glass" aria-label="Mute sound" title="Toggle sound (M)"><svg><use href="#sound"/></svg><kbd>M</kbd></button>
+  <section id="hud" hidden>
+    <article id="scoreboard" class="glass">
+      <div class="level"><svg><use href="#wings"/></svg><span id="levelName"></span></div>
+      <div class="row"><strong id="score">0000</strong><span id="ringCount"></span></div>
+      <div class="track"><i id="progress"></i></div>
+      <div class="row sub"><span id="target"></span><span id="combo"></span></div>
+    </article>
+    <article id="aim" class="glass">
+      <svg id="bearing" viewBox="0 0 32 32"><path d="M16 2L29 29L16 23L3 29Z" fill="currentColor"/></svg>
+      <div><b id="next"></b><strong id="distance"></strong></div>
+    </article>
+    <article id="timer" class="glass"><svg><use href="#clock"/></svg><strong id="time"></strong></article>
+    <div id="sight"><i></i></div>
+    <div id="feedback" hidden></div>
+    <div id="warning" hidden></div>
+    <footer id="panel" class="glass">
+      <div><b>Airspeed</b><strong id="speed"></strong> kt</div>
+      <div><b>Altitude</b><strong id="altitude"></strong> ft</div>
+      <div><b>Heading</b><strong id="heading"></strong></div>
+      <div class="power"><b>Throttle <span id="percent"></span></b><div class="track"><i id="thrust"></i></div></div>
+      <div class="gear"><b>Gear <kbd>G</kbd></b><span id="gear"></span></div>
+    </footer>
+  </section>
+  <section id="curtain" hidden>
+    <article class="glass" id="report">
+      <svg><use href="#wings"/></svg>
+      <div id="stamp"></div>
+      <h2 id="headline"></h2>
+      <div id="reason"></div>
+      <div id="results"></div>
+      <button id="again" class="primary"><span id="action"></span><kbd>Enter</kbd><svg><use href="#arrow"/></svg></button>
+      <button id="home">Flight plan</button>
+    </article>
+  </section>
+  <section id="pauseScreen" hidden>
+    <article class="glass" id="pausedCard"><div>FLIGHT HELD</div><h2>On pause</h2><p>Catch your breath. The post can wait a moment.</p><button id="resume" class="primary"><span>Resume flight</span><kbd>P</kbd><svg><use href="#arrow"/></svg></button></article>
+  </section>
+  <div id="fallback" hidden>WebGL is unavailable. Enable hardware acceleration and reload to fly.</div>
+  <script src="vendor/three.min.js"></script>
+  <script>
+    if (location.protocol==='file:') {
+      for (const name of ['levels','terrain','sky','plane','rings','audio','flight','hud','main']) {
+        document.write('<script src="src/'+name+'.js"><\/script>');
+      }
+    }
+  </script>
+  <script type="module">
+    if (location.protocol!=='file:') await import('./src/boot.js');
+  </script>
+</body>
+</html>
