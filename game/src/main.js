@@ -29,7 +29,7 @@
     score:shot?220:0,next:shot==='rings'?1:0,streak:shot?2:0,
     position:new THREE.Vector3(0,shot==='landing'?15:shot==='rings'?69:shot?94:82,shot==='landing'?-2715:shot==='rings'?-385:shot==='play'?-190:72),
     speed:shot?57:34,heading:0,pitch:shot?0:0,bank:0,throttle:shot?.78:.45,gear:shot==='landing'?1:0,
-    controls:{pitch:0,bank:0,throttle:shot?.78:.45},time:84,clock:0,dt:0,stall:false,brake:false,
+    controls:{pitch:0,bank:0,throttle:shot?.78:.45},time:84,clock:0,dt:0,stall:false,brake:false,boost:false,
     feedback:'',feedbackAge:10,lastHit:true,courseDone:shot==='landing'
   };
   let terrain,updateSky,plane,gateUpdate,streaks;
@@ -114,7 +114,7 @@
     look.copy(state.position).addScaledVector(horizon,58);
     camera.lookAt(look);
     camera.rotation.z += -state.bank*.27;
-    camera.fov += ((58+state.speed*.07+(state.brake? -2:0))-camera.fov)*(1-Math.exp(-dt*3));
+    camera.fov += ((58+state.speed*.07+(state.boost?12:0)+(state.brake?-2:0))-camera.fov)*(1-Math.exp(-dt*3));
     camera.updateProjectionMatrix();
     plane.root.position.copy(state.position);
     plane.root.rotation.set(state.pitch,state.heading,state.bank*.72,'YXZ');
@@ -164,7 +164,7 @@
     if (previous!==state.level) buildWorld(state.level);
     state.mode='play';state.shot=null;state.score=0;state.next=0;state.streak=0;state.position.set(0,88,72);
     state.speed=38;state.heading=0;state.pitch=0;state.bank=0;state.throttle=.58;state.gear=0;state.time=current.time;
-    state.controls={pitch:0,bank:0,throttle:.58};state.feedback='';state.feedbackAge=10;state.courseDone=false;state.landed=false;
+    state.controls={pitch:0,bank:0,throttle:.58};state.brake=false;state.boost=false;state.feedback='';state.feedbackAge=10;state.courseDone=false;state.landed=false;
     Mail.audio.unlock();Mail.audio.click();
   }
   function home() { state.mode='title';state.shot=null;state.position.set(0,84,72);state.level=0;state.score=0;state.next=0; }
@@ -172,7 +172,7 @@
   function mute() { document.body.classList.toggle('silent',Mail.audio.mute()); }
   function key(event,down) {
     const key=event.key.toLowerCase();
-    if (['w','s','a','d','r','f','shift','control',' ','g','p','m','enter'].includes(key)) event.preventDefault();
+    if (['w','s','a','d','r','f','shift','control',' ','b','g','p','m','enter'].includes(key)) event.preventDefault();
     if (!down) { heldKeys.delete(key); return; }
     heldKeys.add(key);
     Mail.audio.unlock();
@@ -182,23 +182,24 @@
     } else if (key==='p') pause();
     else if (key==='m') mute();
     else if (key==='g' && state.mode==='play') state.gear=state.gear>.5?0:1;
-    else if (key===' ' && state.mode==='play') state.brake=true;
+    else if (key===' ' && state.mode==='play') state.boost=true;
+    else if ((key==='control' || key==='f' || key==='b') && state.mode==='play') state.brake=true;
   }
   function held(event) {
     if (state.mode!=='play' || paused) return;
     const key=event.key.toLowerCase();
     if (key==='w') state.controls.pitch=.43;
     if (key==='s') state.controls.pitch=-.43;
-    if (key==='a') state.controls.bank=-.72;
-    if (key==='d') state.controls.bank=.72;
+    if (key==='a') state.controls.bank=-.95;
+    if (key==='d') state.controls.bank=.95;
     if (key==='shift' || key==='r') state.controls.throttle=clamp(state.controls.throttle+.014,0,1);
-    if (key==='control' || key==='f') state.controls.throttle=clamp(state.controls.throttle-.014,0,1);
   }
   function release(event) {
     const key=event.key.toLowerCase();
     if (key==='w' || key==='s') state.controls.pitch=0;
     if (key==='a' || key==='d') state.controls.bank=0;
-    if (key===' ') state.brake=false;
+    if (key===' ') state.boost=false;
+    if (key==='control' || key==='f' || key==='b') state.brake=false;
   }
   addEventListener('keydown',event=>{key(event,true);held(event)});
   addEventListener('keyup',release);

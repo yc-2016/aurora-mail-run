@@ -3,7 +3,7 @@
   const ids=['title','hud','curtain','pauseScreen','resume','timer','levelName','score','ringCount','progress','target','combo','time','next','distance','bearing','speed','altitude','heading','percent','thrust','gear','warning','feedback','headline','stamp','reason','results','action','launch','again','home','stages','mute'];
   const dom=Object.fromEntries(ids.map(id=>[id,document.getElementById(id)]));
   function setup(levels) {
-    dom.stages.innerHTML=levels.map((level,index)=>`<div class="stage"><i></i><div>${level.name}<small>ROUTE ${String(index+1).padStart(2,'0')}</small></div><strong>${level.target.toLocaleString()}</strong></div>`).join('');
+    dom.stages.innerHTML=levels.map((level,index)=>`<div class="stage"><i></i><div>${level.name}<small>ROUTE ${String(index+1).padStart(2,'0')} · TARGET</small></div><strong>${level.target.toLocaleString()}</strong></div>`).join('');
     dom.launch.addEventListener('click',()=>window.__game.start());
     dom.again.addEventListener('click',()=>window.__game.start(true));
     dom.home.addEventListener('click',()=>window.__game.home());
@@ -30,10 +30,10 @@
     if (state.mode==='clear' || state.mode==='victory' || state.mode==='crash') report(state,levels);
     if (state.mode!=='play') return;
     dom.levelName.textContent=`LEVEL ${state.level+1}  /  ${level.name}`;
-    dom.score.textContent=String(Math.round(state.score)).padStart(4,'0');
+    dom.score.textContent=`${Math.round(state.score).toLocaleString()} / ${level.target.toLocaleString()}`;
     dom.ringCount.textContent=`RINGS  ${String(state.next).padStart(2,'0')} / ${String(level.gates.length).padStart(2,'0')}`;
     dom.progress.style.width=`${clamp(state.score/level.target,0,1)*100}%`;
-    dom.target.textContent=`CLEAR AT ${level.target.toLocaleString()}`;
+    dom.target.textContent=state.level===levels.length-1?'TO LANDING':`TO LEVEL ${state.level+2}`;
     dom.combo.textContent=state.streak>1?`STREAK ×${state.streak}`:'READY';
     dom.time.textContent=`${Math.max(0,state.time).toFixed(1)}s`;
     dom.timer.classList.toggle('late',state.time<12);
@@ -43,6 +43,7 @@
     dom.distance.textContent=state.courseDone?`${Math.hypot(deltaX,deltaZ).toFixed(0)} m  •  ALIGN`: `${Math.hypot(deltaX,deltaZ).toFixed(0)} m  •  ${Math.round(Math.atan2(deltaX,-deltaZ)*180/Math.PI+360)%360}°`;
     dom.bearing.style.transform=`rotate(${Math.atan2(deltaX,-deltaZ)*180/Math.PI}deg)`;
     dom.speed.textContent=Math.round(state.speed*1.94).toString().padStart(3,'0');
+    dom.speed.parentElement.classList.toggle('boosting',state.boost);
     dom.altitude.textContent=Math.round(state.position.y*3.281).toString().padStart(4,'0');
     dom.heading.textContent=`${String(Math.round((state.heading*180/Math.PI+3600)%360)).padStart(3,'0')}°`;
     dom.percent.textContent=`${Math.round(state.throttle*100)}%`;

@@ -17,14 +17,14 @@
       state.gear=state.shot==='landing' ? 1 : 0;
     }
     state.throttle=controls.throttle;
-    const acceleration=(controls.throttle*.76 - state.speed*.009 - (state.brake?.8:0));
-    state.speed=clamp(state.speed+acceleration*state.dt,17,92);
+    const acceleration=(controls.throttle*.76 - state.speed*.009 + (state.boost?2.8:0) - (state.brake?1.6:0));
+    state.speed=clamp(state.speed+acceleration*state.dt,17,state.boost?128:92);
     const stall=state.speed<29;
     state.stall=stall;
-    state.bank += (controls.bank-state.bank)*state.dt*4.8;
+    state.bank += (controls.bank-state.bank)*state.dt*7.2;
     state.pitch += (controls.pitch-state.pitch)*state.dt*3.9;
     if (!controls.pitch && !isShot) state.pitch += (-state.pitch)*state.dt*.87;
-    const headingTurn=Math.sin(state.bank)*state.speed*.0061;
+    const headingTurn=Math.sin(state.bank)*state.speed*.019;
     state.heading += headingTurn*state.dt;
     const forward=new THREE.Vector3(Math.sin(state.heading),state.pitch*.55,-Math.cos(state.heading));
     state.position.addScaledVector(forward,state.speed*state.dt);
