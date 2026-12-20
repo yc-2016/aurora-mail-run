@@ -240,6 +240,14 @@
         put('tower','#fff1cc',miniCastleEast+side*10,miniGround+14,miniCastleDistance,6,28,6);
         put('roof','#ef3448',miniCastleEast+side*10,miniGround+30,miniCastleDistance,6,8,6,Math.PI/4);
       }
+      const enemyEast=gate.east+46,enemyDistance=gate.distance-22,enemyGround=height(enemyEast,enemyDistance);
+      const shellMaterial=new THREE.MeshLambertMaterial({color:[0x33b95b,0xd85642,0x38b8a0][index]});
+      const turtle=new THREE.Mesh(new THREE.SphereGeometry(8,16,12),shellMaterial);
+      turtle.scale.set(1.2,.75,1);turtle.position.set(enemyEast,enemyGround+8,-enemyDistance);scene.add(turtle);
+      const mushroomCap=new THREE.Mesh(new THREE.SphereGeometry(8,16,12),new THREE.MeshLambertMaterial({color:[0xe93646,0xffbd57,0xa65cff][index]}));
+      mushroomCap.scale.set(1,.57,1);mushroomCap.position.set(enemyEast-23,enemyGround+18,-enemyDistance-18);scene.add(mushroomCap);
+      const mushroomStem=new THREE.Mesh(new THREE.CylinderGeometry(4,5,12,12),new THREE.MeshLambertMaterial({color:0xfff3d8}));
+      mushroomStem.position.set(enemyEast-23,enemyGround+10,-enemyDistance-18);scene.add(mushroomStem);
       block.userData.bobBase=block.position.y;
       block.userData.bob=true;
       height.update=clock=>{ block.position.y=block.userData.bobBase+Math.sin(clock*2.3)*2.5;block.rotation.y=clock*.35; };

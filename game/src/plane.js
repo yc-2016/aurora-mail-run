@@ -147,6 +147,22 @@
     rod(yellow,[0,.78,-2.44],[0,1.71,-1.28],.054);
     oval(crimson,0,-.88,.18,.69,.49,1.82);
     box(dark,0,-1.16,.22,.95,.24,1.64);
+    const cap = new THREE.Group();
+    root.add(cap);
+    oval(crimson,0,1.56,-.28,.72,.34,.73,cap);
+    oval(ivory,0,1.67,-.29,.69,.12,.7,cap);
+    oval(crimson,0,1.43,-.82,.48,.09,.53,cap);
+    oval(ivory,0,1.55,-.82,.42,.07,.47,cap);
+    box(dark,0,1.91,-.17,.9,.09,.19,cap);
+    const bag = paint('#c77a32');
+    const bagTrim = paint('#f4bd55');
+    oval(bag,.76,-.05,.76,.47,.53,.55);
+    box(bagTrim,.76,.01,.39,.52,.13,.13);
+    box(bagTrim,.76,-.43,.75,.3,.1,.07);
+    for (const side of [-1,1]) {
+      oval(crimson,side*.78,-1.36,-1.1,.38,.2,.64);
+      oval(ivory,side*.78,-1.47,-.84,.39,.16,.39);
+    }
     const wingMap = texture(2048,256,wingPaint);
     wingMap.encoding = THREE.sRGBEncoding;
     const wingMaterial = paint(0xffffff,{map:wingMap,roughness:.53});
@@ -167,7 +183,7 @@
       skin(points,uvs,indices,material);
       for (const side of [-1,1]) oval(crimson,side*span,alt+.23,depth+.28,.1,chord*.05,chord*.32);
     }
-    wing(8.24,2.62,1.55,-.65,wingMaterial);
+    wing(6.95,2.62,1.55,-.65,wingMaterial);
     wing(3.12,1.51,.49,4.97,crimson);
     for (const side of [-1,1]) {
       box(ivory,side*2.33,.725,5.13,.34,.047,1.37).rotation.y=side*.19;

@@ -51,7 +51,8 @@ h1 {
   transform-origin:left;
   margin:.16em 0 .23em -.015em;
   -webkit-text-stroke:.031em currentColor;
-  text-shadow:0 .047em 0 #123356,0 .085em 0 #102748,0 .113em .15em #081c3280;
+  text-shadow:0 .047em 0 #123356,0 .085em 0 #102748,0 .113em .15em #081c3280, .035em .035em 0 #ffca43;
+  image-rendering:pixelated;
 }
 h1 span { display:block; color:var(--gold); font-size:.937em; white-space:nowrap; margin-left:-.043em }
 .chips { gap:.95em; color:white; font-size:1.01em; font-weight:900; letter-spacing:.11em; text-shadow:0 1px 5px #061832 }
@@ -121,6 +122,7 @@ body.silent #mute::after { position:absolute; left:1.64em; content:''; height:1.
 #scoreboard { left:2.25%; width:18em }
 #checklist { position:absolute;left:2.25%;top:18%;width:18em;padding:1em 1.2em;font-size:.76em }
 #flightStats { position:absolute;top:1.6%;left:50%;transform:translateX(-50%);padding:.55em 1em;color:var(--paper);font-size:.64em;font-weight:900;letter-spacing:.1em;white-space:nowrap }
+#minimap { position:absolute;right:2.25%;top:14%;width:11.25em;height:7em;padding:.25em;border:1px solid #a9d5ec55;box-shadow:0 8px 26px #03162e50 }
 #flightStats i { color:var(--gold);font-style:normal;padding:0 .28em }
 #checklist>b,.choice-kicker { color:var(--gold);font-size:.83em;letter-spacing:.14em }
 .check { display:flex;align-items:center;gap:.7em;margin-top:.85em;color:var(--dim);font-size:.88em;letter-spacing:.04em }

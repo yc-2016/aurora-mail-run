@@ -28,10 +28,10 @@
     const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r,r,delta.length(),8),material);
     mesh.position.copy(start).add(end).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());cockpit.add(mesh);
   }
-  cockpitBar([-1.05,.1,-2.35],[-.54,1.18,-2.35],.075);
-  cockpitBar([1.05,.1,-2.35],[.54,1.18,-2.35],.075);
-  cockpitBar([-.54,1.18,-2.35],[.54,1.18,-2.35],.07);
-  cockpitBar([-.95,-.12,-1.92],[.95,-.12,-1.92],.045,cockpitTrim);
+  cockpitBar([-1.25,-.2,-2.35],[-.75,1.25,-2.35],.028);
+  cockpitBar([1.25,-.2,-2.35],[.75,1.25,-2.35],.028);
+  cockpitBar([-.75,1.25,-2.35],[.75,1.25,-2.35],.02);
+  
   const dash=new THREE.Mesh(new THREE.BoxGeometry(2.35,.53,.48),cockpitMat);dash.position.set(0,-1.08,-1.9);cockpit.add(dash);
   const gaugeMat=new THREE.MeshBasicMaterial({color:0x62f4dc});
   for(const [x,y,r] of [[-.73,-1.04,.21],[-.25,-1.04,.16],[.2,-1.04,.16],[.7,-1.04,.2]]){
@@ -40,21 +40,16 @@
   }
   cockpitBar([-.48,-.35,-2.14],[-.31,-.1,-2.14],.035);
   cockpitBar([.48,-.35,-2.14],[.31,-.1,-2.14],.035);
-  const cockpitNose=new THREE.Mesh(new THREE.CylinderGeometry(.24,.39,2.2,16),new THREE.MeshBasicMaterial({color:0xe54b2d}));
-  cockpitNose.rotation.x=Math.PI/2;cockpitNose.position.set(0,-.12,-3.35);cockpit.add(cockpitNose);
-  const cockpitProp=new THREE.Group();cockpitProp.position.set(0,-.12,-4.5);cockpit.add(cockpitProp);
-  for(const rotation of [0,Math.PI/2]){const blade=new THREE.Mesh(new THREE.BoxGeometry(.12,1.05,.07),cockpitTrim);blade.rotation.z=rotation;cockpitProp.add(blade);}
-  const propHub=new THREE.Mesh(new THREE.SphereGeometry(.12,12,8),new THREE.MeshBasicMaterial({color:0xfff1a8}));cockpitProp.add(propHub);
   cockpit.visible=false;
   const query=new URLSearchParams(location.search);
   const seed=Number(query.get('seed')||7)||7;
   const requestedShot=query.get('shot');
-  const shot=['title','play','rings','landing','cockpit','crisis'].includes(requestedShot) ? requestedShot : null;
+  const shot=['cover','title','play','rings','landing','cockpit','crisis','level2','level3'].includes(requestedShot) ? requestedShot : null;
   const state={
-    mode:shot==='title'?'title':shot?'play':'title',shot,
-    level:shot==='landing'?2:shot==='rings'?1:shot==='play'?1:0,
+    mode:shot==='title'||shot==='cover'?'title':shot?'play':'title',shot,
+    level:shot==='level3'||shot==='landing'?2:shot==='level2'||shot==='rings'?1:0,
     score:shot?220:0,next:shot==='rings'?1:0,streak:shot?2:0,
-    position:new THREE.Vector3(0,shot==='landing'?15:shot==='rings'?69:shot?94:82,shot==='landing'?-2715:shot==='rings'?-385:shot==='play'?-190:72),
+    position:new THREE.Vector3(0,shot==='landing'?15:shot==='rings'?69:shot?94:82,shot==='landing'?-2715:shot==='rings'?-385:shot==='level2'?-500:shot==='level3'?-735:shot==='play'?-190:72),
     speed:shot?57:34,heading:0,pitch:shot?0:0,bank:0,throttle:shot?.78:.45,gear:shot==='landing'?1:0,
     controls:{pitch:0,bank:0,throttle:shot?.78:.45},time:84,clock:0,dt:0,stall:false,brake:false,boost:false,
     feedback:'',feedbackAge:10,lastHit:true,courseDone:shot==='landing',cameraMode:shot==='cockpit'?'cockpit':'chase',fuel:shot==='crisis'?12:100,hull:shot==='crisis'?68:100,verticalSpeed:0,wind:0,
@@ -67,13 +62,13 @@
     scene=new THREE.Scene();
     scene.add(camera);
     const current=levels[index];
-    const preview=['play','rings','landing','cockpit','crisis'].includes(state.shot);
-    const visualIndex=preview ? 0 : index;
+    const preview=['play','rings','landing','cockpit','crisis','level2','level3'].includes(state.shot);
+    const visualIndex=index;
     const palette=levels[visualIndex];
     scene.background=new THREE.Color(palette.sky[0]);
     renderer.setClearColor(new THREE.Color(palette.sky[0]),1);
     const terrainLevel=preview ? {...palette,path:current.path,gates:current.gates,strip:current.strip} : current;
-    terrain=buildTerrain(scene,terrainLevel,visualIndex,seed,state.shot==='crisis');
+    terrain=buildTerrain(scene,terrainLevel,visualIndex,seed,preview);
     state.terrain=terrain;
     updateSky=skyWorld(scene,palette,visualIndex,seed);
     plane=planeModel(scene);
@@ -157,7 +152,7 @@
     const isCockpit=state.cameraMode==='cockpit';
     cockpit.visible=isCockpit;
     plane.root.visible=!isCockpit;
-    cockpitProp.rotation.z=state.clock*(36+state.speed*.17);
+    if (typeof cockpitProp!=='undefined') cockpitProp.rotation.z=state.clock*(36+state.speed*.17);
     if (isCockpit) {
       camera.position.copy(state.position).add(new THREE.Vector3(0,.9,0));
       const direction=new THREE.Vector3(Math.sin(state.heading),state.pitch*.45,-Math.cos(state.heading));

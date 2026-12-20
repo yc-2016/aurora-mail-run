@@ -3,8 +3,8 @@
   function cloudMap(rng,index) {
     const palette = [
       ['#d9f3ff','#f5fbff','#ffffff'],
-      ['#d9f3ff','#f5fbff','#ffffff'],
-      ['#d9f3ff','#f5fbff','#ffffff']
+      ['#ffb080','#ffe1c1','#fff2d9'],
+      ['#8cafd0','#cfdeef','#eef8ff']
     ][index];
     return texture(512,192, context => {
       const puffs = [];

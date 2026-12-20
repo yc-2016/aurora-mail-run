@@ -1,5 +1,7 @@
 (() => {
   const {clamp}=Mail;
+  const minimap=document.getElementById('minimap');
+  const mapContext=minimap.getContext('2d');
   const ids=['title','hud','curtain','pauseScreen','resume','timer','levelName','score','ringCount','progress','target','combo','time','next','distance','bearing','speed','altitude','heading','vertical','fuelRead','hullRead','windRead','percent','thrust','gear','warning','feedback','headline','stamp','reason','results','action','launch','again','home','stages','mute','checklist','checkItems','choice','choiceTime','choiceTitle','choiceCopy','choiceOptions'];
   const dom=Object.fromEntries(ids.map(id=>[id,document.getElementById(id)]));
   function setup(levels) {
@@ -30,6 +32,12 @@
     dom.pauseScreen.hidden=!paused || state.mode!=='play';
     if (state.mode==='clear' || state.mode==='victory' || state.mode==='crash') report(state,levels);
     if (state.mode!=='play') return;
+    mapContext.clearRect(0,0,minimap.width,minimap.height);
+    mapContext.fillStyle='#071c31';mapContext.fillRect(0,0,minimap.width,minimap.height);
+    mapContext.strokeStyle='#57d9d588';mapContext.lineWidth=2;mapContext.beginPath();
+    level.gates.forEach((point,index)=>{const x=90+point.east*.52,y=100-point.distance/level.strip*82;if(index===0)mapContext.moveTo(x,y);else mapContext.lineTo(x,y);});mapContext.stroke();
+    level.gates.forEach((point,index)=>{const x=90+point.east*.52,y=100-point.distance/level.strip*82;mapContext.fillStyle=index<state.next?'#ffca43':'#f7f7e8';mapContext.beginPath();mapContext.arc(x,y,index===state.next?4:2.5,0,Math.PI*2);mapContext.fill();});
+    mapContext.fillStyle='#ff4050';mapContext.beginPath();mapContext.arc(90+state.position.x*.52,100+state.position.z/level.strip*82,4,0,Math.PI*2);mapContext.fill();
     dom.levelName.textContent=`LEVEL ${state.level+1}  /  ${level.name}`;
     dom.score.textContent=`${Math.round(state.score).toLocaleString()} / ${level.target.toLocaleString()}`;
     dom.ringCount.textContent=`RINGS  ${String(state.next).padStart(2,'0')} / ${String(level.gates.length).padStart(2,'0')}`;
