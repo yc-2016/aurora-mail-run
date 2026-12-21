@@ -77,17 +77,17 @@
           ring.burst.position.copy(group.position);
           scene.add(ring.burst);
           for(let coinIndex=0;coinIndex<18;coinIndex++) {
-            const coin=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,.2,12),coinMaterial);
+            const coin=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.1,.28,12),coinMaterial);
             const angle=coinIndex*Math.PI*2/18;
-            coin.position.set(Math.cos(angle)*3,Math.sin(angle)*3,0);
-            coin.userData.velocity=new THREE.Vector3(Math.cos(angle)*11,Math.sin(angle)*11,(coinIndex%3-1)*4);
+            coin.position.set(Math.cos(angle)*5.5,Math.sin(angle)*5.5,(coinIndex%3-1)*3);
+            coin.userData.velocity=new THREE.Vector3(Math.cos(angle)*19,Math.sin(angle)*19,(coinIndex%3-1)*9);
             ring.burst.add(coin);
           }
           ring.burst.userData.started=clock;
         }
         if(ring.burst) {
           const age=clock-ring.burst.userData.started;
-          if(age>1) { scene.remove(ring.burst);ring.burst=null; }
+          if(age>1) { scene.remove(ring.burst);ring.burst=null;if(state.shot==='crisis'||state.shot==='cover')ring.burstDone=false; }
           else ring.burst.children.forEach(coin=>{
             coin.position.addScaledVector(coin.userData.velocity,.016);
             coin.rotation.y=age*12;

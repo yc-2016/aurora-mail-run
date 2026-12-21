@@ -34,9 +34,9 @@
     speed:shot?57:34,heading:0,pitch:shot?0:0,bank:0,throttle:shot?.78:.45,gear:shot==='landing'?1:0,
     controls:{pitch:0,bank:0,throttle:shot?.78:.45},time:84,clock:0,dt:0,stall:false,brake:false,boost:false,
     feedback:'',feedbackAge:10,lastHit:true,courseDone:shot==='landing',cameraMode:shot==='cockpit'?'cockpit':'chase',fuel:shot==='crisis'?12:100,hull:shot==='crisis'?68:100,verticalSpeed:0,wind:0,
-    choice:shot==='crisis'?{type:'storm',remaining:8}:null,choiceClock:0,choiceIndex:0,stormTime:0
+    choice:shot==='crisis'?{type:'fuel',remaining:8}:null,choiceClock:0,choiceIndex:0,stormTime:0
   };
-  let terrain,updateSky,plane,gateUpdate,streaks;
+  let terrain,updateSky,plane,gateUpdate,streaks,trailPoints,trailData;
   state.time=levels[state.level].time;
   function buildWorld(index) {
     if (streaks) camera.remove(streaks.lines);
@@ -55,6 +55,19 @@
     plane=planeModel(scene);
     gateUpdate=course(scene,current);
     streaks=slipstream(camera,seed+99);
+    const trailCount=84;
+    const trailGeometry=new THREE.BufferGeometry();
+    const trailPositions=new Float32Array(trailCount*3);
+    const trailColors=new Float32Array(trailCount*3);
+    trailGeometry.setAttribute('position',new THREE.BufferAttribute(trailPositions,3));
+    trailGeometry.setAttribute('color',new THREE.BufferAttribute(trailColors,3));
+    trailPoints=new THREE.Points(trailGeometry,new THREE.PointsMaterial({
+      size:.72,vertexColors:true,transparent:true,opacity:.9,depthWrite:false,blending:THREE.AdditiveBlending,sizeAttenuation:true,fog:false
+    }));
+    trailPoints.frustumCulled=false;
+    trailPoints.visible=false;
+    scene.add(trailPoints);
+    trailData=Array.from({length:trailCount},()=>({life:0,age:0,pos:new THREE.Vector3(),vel:new THREE.Vector3()}));
   }
   buildWorld(state.level);
   if (state.shot) refreshShot();
@@ -73,6 +86,11 @@
       state.pitch=.03;
       state.bank=state.shot==='cover'?.08+Math.sin(state.clock*.28)*.025:Math.sin(state.clock*.28)*.16;
       state.gear=1;
+      if(state.shot==='cover'){
+        state.score=420;state.next=2;state.streak=3;state.fuel=12;state.hull=68;state.speed=56;state.throttle=.54;state.controls.throttle=.54;
+        state.choice={type:'fuel',remaining:7.6-(state.clock%8)};
+        state.time=88.4;state.stormTime=4;state.wind=18;
+      }
     } else if (state.shot==='plane') {
       const gate=current.gates[0];
       state.position.set(gate.east+7+Math.sin(state.clock*.12)*1.4,gate.alt+5+Math.sin(state.clock*.42)*.8,-175);
@@ -131,10 +149,17 @@
       state.next=1;state.heading=.08;state.bank=.08;state.pitch=.012;state.speed=61;state.throttle=.8;state.controls.throttle=.8;
     } else if (state.shot==='crisis') {
       const gate=current.gates[1];
-      state.position.set(gate.east+13,gate.alt+10,-gate.distance+82);
-      state.next=1;state.heading=.2;state.bank=-.58;state.pitch=-.035;state.speed=27;state.throttle=.52;state.controls.throttle=.52;state.fuel=12;state.hull=68;state.gearDamage=1;state.stall=true;state.time=42;
+      state.position.set(gate.east+7,gate.alt+5,-gate.distance+62);
+      state.next=2;state.score=420;state.streak=3;state.heading=.13;state.bank=-.4;state.pitch=.018;state.speed=58;state.throttle=.52;state.controls.throttle=.52;state.fuel=12;state.hull=68;
+      state.choice={type:'fuel',remaining:8-(state.clock%8)};state.stormTime=5;state.wind=18;
     }
-    state.time=state.shot==='crisis'?42:current.time-(state.clock%18);
+    const demoPlay=state.shot&&!['title','cover','landing'].includes(state.shot);
+    if(demoPlay){
+      state.choice={type:state.level===1?'storm':'fuel',remaining:8-(state.clock%8)};
+      if(state.shot==='cockpit'){state.fuel=16;state.hull=71;state.score=348;state.streak=3;state.speed=27;state.throttle=.62;state.controls.throttle=.62;state.stormTime=4;state.wind=16;}
+      else if(state.shot==='level2'){state.fuel=18;state.hull=72;state.score=442;state.streak=4;state.stormTime=6;state.wind=12;}
+    }
+    state.time=current.time-(state.clock%18);
     state.distance=-state.position.z;
   }
   function follow(dt) {
@@ -144,11 +169,11 @@
     plane.root.visible=!isCockpit;
     if (state.shot==='cover' && !isCockpit) {
       const right=new THREE.Vector3(Math.cos(state.heading),0,Math.sin(state.heading));
-      camera.position.copy(state.position).addScaledVector(forward,19.5).addScaledVector(right,5.5);
-      camera.position.y+=7.5;
+      camera.position.copy(state.position).addScaledVector(forward,22.5).addScaledVector(right,7.4);
+      camera.position.y+=8.4;
       const viewDirection=state.position.clone().add(new THREE.Vector3(0,1.5,0)).sub(camera.position).normalize();
       const cameraRight=new THREE.Vector3().crossVectors(viewDirection,new THREE.Vector3(0,1,0)).normalize();
-      look.copy(state.position).add(new THREE.Vector3(0,1.25,0)).addScaledVector(cameraRight,-3);
+      look.copy(state.position).add(new THREE.Vector3(0,1.25,0)).addScaledVector(cameraRight,-5.2);
     } else if (isCockpit) {
       camera.position.copy(state.position).add(new THREE.Vector3(0,3.05,0)).addScaledVector(forward,1.35);
       const direction=new THREE.Vector3(Math.sin(state.heading),state.pitch*.45,-Math.cos(state.heading));
@@ -171,9 +196,9 @@
     camera.updateProjectionMatrix();
     plane.root.position.copy(state.position);
     plane.root.rotation.set(state.pitch,state.heading,state.bank*.72,'YXZ');
-    plane.animate(state.clock,state.speed,state.gear,!!state.gearDamage);
+    plane.animate(state.clock,state.speed,state.gear);
     const ground=terrain(state.position.x,-state.position.z);
-    if (!isCockpit && !state.shot) camera.position.y=Math.max(camera.position.y,ground+9);
+    if (!isCockpit) camera.position.y=Math.max(camera.position.y,ground+9);
   }
   function step(dt) {
     state.dt=Math.min(dt,.05);
@@ -207,10 +232,38 @@
     gateUpdate(state,state.clock);
     terrain.update(state.clock);
     streaks(state.clock,state.speed);
+    updateTrail(state.dt||.016);
     follow(state.dt||.016);
     updateSky(state.clock,camera,plane.root);
     Mail.hud.render(state,levels,paused);
     Mail.audio.mix(state);
+  }
+  function updateTrail(dt) {
+    if(!trailPoints) return;
+    const active=state.shot==='crisis'||state.shot==='cover'||state.hull<75||state.fuel<20;
+    trailPoints.visible=active;
+    if(!active) return;
+    const positions=trailPoints.geometry.attributes.position.array;
+    const colors=trailPoints.geometry.attributes.color.array;
+    const rightX=Math.cos(state.heading),rightZ=Math.sin(state.heading);
+    trailData.forEach((particle,index)=>{
+      particle.age+=dt;
+      if(particle.age>=particle.life){
+        particle.life=.35+Math.random()*.55;particle.age=0;
+        const side=(Math.random()-.5)*1.5,up=.15+Math.random()*1.1,back=2.5+Math.random()*3.4;
+        particle.pos.set(state.position.x+rightX*side,state.position.y+up,state.position.z+back);
+        particle.vel.set((Math.random()-.5)*3.8+(state.shot==='cover'?18:0),1.5+Math.random()*2.2,6+Math.random()*8);
+      }
+      particle.pos.addScaledVector(particle.vel,dt);
+      const ratio=clamp(particle.age/particle.life,0,1);
+      const i=index*3;
+      positions[i]=particle.pos.x;positions[i+1]=particle.pos.y;positions[i+2]=particle.pos.z;
+      if(ratio<.36){colors[i]=1;colors[i+1]=.18+ratio*.9;colors[i+2]=.04;}
+      else if(ratio<.62){colors[i]=.95;colors[i+1]=.42;colors[i+2]=.08;}
+      else {colors[i]=.32;colors[i+1]=.36;colors[i+2]=.44;}
+    });
+    trailPoints.geometry.attributes.position.needsUpdate=true;
+    trailPoints.geometry.attributes.color.needsUpdate=true;
   }
   function render() { renderer.render(scene,camera); }
   function frame(now) {
@@ -238,8 +291,10 @@
     if (!state.choice) return;
     const type=state.choice.type;
     if (type==='storm' && option===1) { state.score+=300;state.fuel=Math.max(0,state.fuel-15);state.stormTime=9;state.feedback='STORM SHORTCUT  +300'; }
+    else if (type==='storm') { state.score=Math.max(0,state.score-60);state.feedback='SAFE ROUTE  −60'; }
     else if (type==='fuel' && option===1) { state.score=Math.max(0,state.score-200);state.fuel=Math.min(100,state.fuel+38);state.feedback='MAIL DROP  −200 · FUEL +38'; }
-    else state.feedback=type==='storm'?'SAFE ROUTE  +0 · FUEL SAVED':'PRESS ON';
+    else if (type==='fuel') { state.score+=200;state.fuel=Math.max(0,state.fuel-10);state.feedback='PRESS ON  +200 · FUEL −10'; }
+    else state.feedback=type==='storm'?'SAFE ROUTE':'PRESS ON';
     state.feedbackAge=0;state.choice=null;state.choiceClock=0;
   }
   function key(event,down) {

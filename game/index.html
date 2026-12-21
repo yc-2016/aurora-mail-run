@@ -31,58 +31,109 @@
   </svg>
   <main id="title">
     <div class="poster">
-      <div class="brand"><svg><use href="#wings"/></svg> Skybound Post</div>
+      <div class="brand"><svg><use href="#wings"/></svg> Skybound Post · Sortie 01</div>
       <h1>Skybound<span>Coin Run</span></h1>
+      <p class="tagline">CARTOON CARGO SQUADRON · FLY 3 PUZZLE WORLDS BEFORE THE POST CLOSES</p>
       <div class="chips"><span>3 worlds</span><em></em><span>27 rings</span><em></em><span>1728 coins</span><em></em><span>96 monsters</span></div>
-      <div class="cover-controls">W/S CLIMB · A/D TURN · SPACE BOOST · C CAMERA</div>
       <section id="routes" class="glass">
         <header><span>Flight plan</span><span>Clear score</span></header>
         <div id="stages"></div>
       </section>
       <button id="launch" class="primary"><span>Start flight</span><kbd>Enter</kbd><svg><use href="#arrow"/></svg></button>
     </div>
+    <aside id="crisisPreview" class="glass">
+      <div class="cpHead"><span>LIVE CRISIS PREVIEW</span><b>02:18</b></div>
+      <div class="cpWarn">⚠ LOW FUEL 12%</div>
+      <div class="cpWarn">⚠ GEAR DAMAGED</div>
+      <div class="cpWarn">⚠ STALL — PITCH DOWN</div>
+      <div class="cpChoice"><b>YOUR CALL · 08s</b><div><kbd>1</kbd> STORM SHORTCUT <em>+300 PTS / −15 FUEL</em></div><div><kbd>2</kbd> SAFE ROUTE <em>−60 PTS / NO RISK</em></div></div>
+    </aside>
+    <div id="titleNumbers">3 WORLDS <i>×</i> 9 RINGS <i>×</i> 64 COINS <i>=</i> 1,728 COINS &nbsp;·&nbsp; 96 MONSTERS &nbsp;·&nbsp; 3 CLEAR TARGETS 650 / 950 / 1200</div>
     <aside id="manual" class="glass">
       <b>Controls</b>
-      <span><kbd>W</kbd><kbd>S</kbd> Climb / descend</span>
-      <span><kbd>A</kbd><kbd>D</kbd> Turn</span>
+      <span><kbd>W</kbd>/<kbd>S</kbd> Climb / descend</span>
+      <span><kbd>A</kbd><kbd>D</kbd> Turn left / right</span>
       <span><kbd>Space</kbd> Boost</span>
+      <span><kbd>Shift</kbd>/<kbd>R</kbd> Throttle</span>
+      <span><kbd>G</kbd> Gear</span>
       <span><kbd>C</kbd> Camera</span>
+      <span><kbd>1</kbd><kbd>2</kbd> Your call</span>
+      <span><kbd>Ctrl</kbd>/<kbd>F</kbd>/<kbd>B</kbd> Brake</span>
+      <span><kbd>P</kbd> Pause</span>
     </aside>
   </main>
   <button id="mute" class="glass" aria-label="Mute sound" title="Toggle sound (M)"><svg><use href="#sound"/></svg><kbd>M</kbd></button>
   <section id="hud" hidden>
-    <div id="flightStats" class="glass"><b>SKYBOUND COIN RUN</b> · MUSHROOM AIR POST · 3 WORLDS / 27 RINGS / 1728 COINS / 96 MONSTERS</div>
-    <div class="tape" id="speedTape"><b>SPEED</b><strong id="tapeSpeed">071</strong><div class="stall-band">STALL</div><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-    <div class="tape" id="altTape"><b>ALTITUDE</b><strong id="tapeAltitude">2160</strong><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-    <aside id="checklist" class="glass"><b>MISSION CHECKLIST</b><div id="checkItems"></div></aside>
-    <aside id="choice" class="glass" hidden><div class="choice-kicker">YOUR CALL <strong id="choiceTime"></strong></div><h2 id="choiceTitle"></h2><p id="choiceCopy"></p><div id="choiceOptions"></div><small>1 / 2 TO CHOOSE · TIMEOUT PICKS SAFE</small></aside>
-    <article id="scoreboard" class="glass">
-      <div class="level"><svg><use href="#wings"/></svg><span id="levelName"></span></div>
-      <div class="row"><strong id="score">0000</strong><span id="ringCount"></span></div>
-      <div class="track"><i id="progress"></i></div>
-      <div class="row sub"><span id="target"></span><span id="combo"></span></div>
-    </article>
-    <article id="aim" class="glass">
-      <svg id="bearing" viewBox="0 0 32 32"><path d="M16 2L29 29L16 23L3 29Z" fill="currentColor"/></svg>
-      <div><b id="next"></b><strong id="distance"></strong></div>
-    </article>
-    <article id="timer" class="glass"><svg><use href="#clock"/></svg><strong id="time"></strong></article>
-    <aside id="airframe" class="glass"><b class="panel-title">AIRFRAME // DAMAGE CONTROL</b><div class="plane-diagram"><span class="part engine">ENGINE</span><span class="part wing">WING</span><span class="part tail">TAIL</span><span class="part gearpart">GEAR</span><svg viewBox="0 0 120 100"><path class="body" d="M60 5L68 34L108 49L68 58L63 92H57L52 58L12 49L52 34Z"/><path class="wingline" d="M52 38L24 49M68 38L96 49"/></svg></div><div class="air-values"><span>ENGINE <b id="enginePct">100%</b></span><span>WING <b id="wingPct">88%</b></span><span>TAIL <b id="tailPct">92%</b></span><span>GEAR <b id="gearPct">100%</b></span></div><div class="air-fuel">FUEL <b id="airFuel">100%</b> · BINGO <b>24%</b> · RANGE <b id="airRange">18 KM</b></div></aside>
-    <canvas id="minimap" class="glass" width="230" height="170" aria-label="Mushroom terrain route chart"></canvas>
+    <div id="hudFrame" aria-hidden="true"></div>
+    <header id="topbar">
+      <div class="tbCell tbLeft"><span class="tiny">SORTIE 01 / 03</span><b id="levelName">MUSHROOM MEADOW</b></div>
+      <div class="tbCell tbCenter"><strong>SKYBOUND COIN RUN</strong><small>CARTOON CARGO SQUADRON · 3 WORLDS · 27 RINGS · 1728 COINS · 96 MONSTERS</small></div>
+      <div class="tbCell tbRight"><span class="tiny">SCORE / TIME</span><b><span id="topScore">420 / 650</span> · <span id="time">078.0s</span></b></div>
+    </header>
+    <aside id="leftColumn">
+      <section id="checklist" class="panel">
+        <div class="panelHead"><b>MISSION CHECKLIST</b><span id="target">TARGET 650</span></div>
+        <div id="checkItems"></div>
+        <div class="scoreStrip"><div><small>SCORE</small><strong id="score">420 / 650</strong></div><div><small>RINGS</small><strong id="ringCount">02 / 07</strong></div><div><small>STREAK</small><strong id="combo">×3</strong></div></div>
+        <div class="track"><i id="progress"></i></div>
+        <div class="row sub"><span>LEVEL 1 CLEAR TARGET 650</span><span id="scoreboard">TO CLEAR</span></div>
+      </section>
+      <section id="airframe" class="panel">
+        <div class="panelHead"><b>AIRFRAME DIAGRAM</b><span>DAMAGE REPORT</span></div>
+        <canvas id="airframeCanvas" width="620" height="292" aria-label="Plane airframe damage diagram"></canvas>
+      </section>
+    </aside>
+    <aside id="rightColumn">
+      <section id="mapPanel" class="panel">
+        <div class="panelHead"><b>MUSHROOM CHART</b><span id="windRead">WIND 0KT</span></div>
+        <canvas id="minimap" width="640" height="380" aria-label="Mushroom chart map"></canvas>
+        <div class="mapFoot"><span>NEXT RING <b id="mapNext">--</b></span><span>RANGE RING 2 KM</span></div>
+      </section>
+      <section id="choice" class="panel" hidden>
+        <div class="choice-kicker"><span>YOUR CALL</span><strong id="choiceTime">8s</strong></div>
+        <h2 id="choiceTitle"></h2>
+        <p id="choiceCopy"></p>
+        <div id="choiceOptions"></div>
+        <div class="choiceCountdown"><i id="choiceBar"></i></div>
+        <small>1 / 2 TO CHOOSE · TIMEOUT PICKS SAFE</small>
+      </section>
+    </aside>
+    <div id="tapeSpeed" class="tape leftTape"><b>SPEED</b><div class="tapeWindow"><i class="tapeBand"></i><span id="speedTicks"></span><em class="tapeCursor"></em></div><div class="tapeRead"><strong id="speed">000</strong><small>KT</small></div></div>
+    <div id="tapeAlt" class="tape rightTape"><b>ALT</b><div class="tapeWindow"><span id="altTicks"></span><em class="tapeCursor"></em></div><div class="tapeRead"><strong id="altitude">0000</strong><small>FT</small></div></div>
+    <div id="centerTop">
+      <div id="warningRow">
+        <span id="warnFuel" class="warnChip">⚠ LOW FUEL 12%</span>
+        <span id="warnGear" class="warnChip">⚠ GEAR DAMAGED</span>
+        <span id="warnStall" class="warnChip">⚠ STALL</span>
+      </div>
+      <article id="aim" class="glass">
+        <svg id="bearing" viewBox="0 0 32 32"><path d="M16 2L29 29L16 23L3 29Z" fill="currentColor"/></svg>
+        <div><b id="next"></b><strong id="distance"></strong></div>
+      </article>
+    </div>
     <div id="sight"><i></i></div>
     <div id="feedback" hidden></div>
-    <div id="warning" aria-live="polite"></div>
-    <footer id="panel" class="glass"><div id="lamps"><b>WARNINGS</b><span>STALL</span><span>LOW FUEL</span><span>ICE</span><span>ENG HOT</span><span>FLAPS</span><span>BRAKE</span><span>GEAR</span></div>
-      <div class="gauge" data-needle="speed"><b>SPEED</b><i class="needle"></i><strong id="speed"></strong><small>KT</small></div>
-      <div class="gauge" data-needle="altitude"><b>ALTITUDE</b><i class="needle"></i><strong id="altitude"></strong><small>FT</small></div>
-      <div class="gauge" data-needle="heading"><b>HEADING</b><i class="needle"></i><strong id="heading"></strong><small>DEG</small></div>
-      <div class="gauge" data-needle="vertical"><b>V/S</b><i class="needle"></i><strong id="vertical"></strong><small>FT/M</small></div>
-      <div class="gauge" data-needle="fuel"><b>FUEL</b><i class="needle"></i><strong id="fuelRead"></strong><small>%</small></div>
-      <div class="gauge" data-needle="hull"><b>HULL</b><i class="needle"></i><strong id="hullRead"></strong><small>%</small></div>
-      <div class="gauge" data-needle="gear"><b>GEAR</b><i class="needle"></i><strong id="gear"></strong><small>LANDING</small></div>
-      <div class="power"><b>THROTTLE <span id="percent"></span></b><div class="track"><i id="thrust"></i></div><small>WIND <span id="windRead"></span></small></div>
+    <div id="warning" hidden></div>
+    <footer id="instrumentDeck">
+      <div id="lampRow">
+        <span class="lamp" id="lampStall">STALL</span><span class="lamp" id="lampFuel">LOW FUEL</span><span class="lamp" id="lampGear">GEAR</span><span class="lamp" id="lampHull">HULL</span><span class="lamp" id="lampBoost">BOOST</span><span class="lamp" id="lampBrake">BRAKE</span>
+      </div>
+      <div id="panel">
+        <div class="gauge" data-gauge="speed"><span class="dial"><i class="needle"></i><em></em></span><b>SPEED</b><strong id="gSpeed">000</strong><small>KT</small></div>
+        <div class="gauge" data-gauge="alt"><span class="dial"><i class="needle"></i><em></em></span><b>ALTITUDE</b><strong id="gAlt">0000</strong><small>FT</small></div>
+        <div class="gauge" data-gauge="hdg"><span class="dial"><i class="needle"></i><em></em></span><b>HEADING</b><strong id="heading">000°</strong><small>DEG</small></div>
+        <div class="gauge" data-gauge="vs"><span class="dial"><i class="needle"></i><em></em></span><b>VERT SPEED</b><strong id="vertical">0</strong><small>FT/M</small></div>
+        <div class="gauge fuelGauge" data-gauge="fuel"><span class="dial"><i class="needle"></i><em></em></span><b>FUEL</b><strong id="fuelRead">12%</strong><small>RESERVE</small></div>
+        <div class="gauge" data-gauge="hull"><span class="dial"><i class="needle"></i><em></em></span><b>HULL</b><strong id="hullRead">68%</strong><small>FRAME</small></div>
+        <div class="gauge" data-gauge="gear"><span class="dial"><i class="needle"></i><em></em></span><b>GEAR</b><strong id="gear">UP</strong><small>UP / DOWN</small></div>
+        <div class="gauge" data-gauge="throttle"><span class="dial"><i class="needle"></i><em></em></span><b>THROTTLE</b><strong id="gPercent">52%</strong><small>POWER</small></div>
+        <div class="power"><b>THROTTLE <span id="percent">52%</span></b><div class="track"><i id="thrust"></i></div><small>WIND <span id="windTape">0 KT</span> · BOOST <span id="boostRead">READY</span></small></div>
+      </div>
     </footer>
-    <div id="hudFooter">3 WORLDS × 9 RINGS × 64 COINS = 1728 COINS · 96 MONSTERS <span>W/S CLIMB · A/D TURN · SPACE BOOST · C CAMERA · 1/2 DECIDE</span></div>
+    <footer id="hudFooter">
+      <span>3 WORLDS × 9 RINGS × 64 COINS = 1,728 COINS · 96 MONSTERS</span><i>•</i>
+      <span>W/S CLIMB · A/D TURN · SPACE BOOST · C CAMERA · 1/2 DECIDE</span>
+    </footer>
   </section>
   <section id="curtain" hidden>
     <article class="glass" id="report">

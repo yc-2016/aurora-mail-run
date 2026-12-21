@@ -538,6 +538,50 @@
       if (preview) {
         addDiorama(22, 86, 98, 0, -1, true, false);
         addHill(48, 58, 68, 58, 38, 34, mats.hill, index === 0 ? mats.hillDark : null);
+        const flyBase=52;
+        addHill(68,36,172,82,35,150,mats.hill,index===0?mats.hillDark:null);
+        addHill(-72,36,172,82,35,150,mats.hill,index===0?mats.hillDark:null);
+        addDiorama(31,flyBase+27,236,7,-1,true,false);
+        addDiorama(-42,flyBase+25,174,5,1,true,true);
+        for(let block=0;block<7;block++) brickBlock(-9+block*9.4,flyBase+57+Math.sin(block*.9)*2,126,8.5,8.5,block===2||block===4);
+        addHill(-35,50,146,38,26,28,mats.hill,index===0?mats.hillDark:null);
+        addHill(60,47,196,40,27,30,mats.hill,index===0?mats.hillDark:null);
+        addPipe(-27,74,146,24,true,2.6);
+        addPipe(57,72,196,22,true,1.4);
+        addCrawler(39,flyBase+9,235,1.25,-1,1.2);
+        addCrawler(21,flyBase+9,231,1.14,-1,2.4);
+        addShellback(55,flyBase+9,238,1.18,-1,.8);
+        addMushroom(-68,flyBase+12,194,.95);
+        addHill(79,38,298,58,36,36,mats.hill,index===0?mats.hillDark:null);
+        addCastle(79,64,298,1.18);
+        addFlag(-10,flyBase,310,1.12);
+        const keepEast=center(585)+54;
+        addHill(keepEast,40,585,58,38,40,mats.hill,index===0?mats.hillDark:null);
+        addCastle(keepEast,68,585,1.16);
+        addFlag(center(552)-46,flyBase-4,552,.98);
+        for(let block=0;block<5;block++){
+          const blockEast=center(548)+(block-2)*9.6;
+          brickBlock(blockEast,106+Math.sin(block*1.1)*2.4,548,8.8,8.8,block===1||block===3);
+        }
+        for(let coin=0;coin<10;coin++){
+          const ratio=coin/9;
+          addCoin(center(528)-38+ratio*76,116+Math.sin(ratio*Math.PI)*18,528+Math.sin(ratio*Math.PI)*24,1.06);
+        }
+        for(let coin=0;coin<13;coin++){
+          const ratio=coin/12;
+          addCoin(-48+ratio*112,flyBase+29+Math.sin(ratio*Math.PI)*28,156+ratio*74,.9);
+        }
+        for(let coin=0;coin<8;coin++) addCoin(-28+coin*8.4,flyBase+18+Math.sin(coin*.8)*4,114,.68);
+        for(let house=0;house<9;house++) {
+          const side=house%2?-1:1;
+          const hx=side*(54+(house%4)*11.5),hd=106+house*16,hg=58+((house*7)%5)*2.6;
+          addVillageHouse(hx,hg,hd,.68+((house*7)%5)*.06,house%3===0?mats.gold:mats.red);
+        }
+        for(let house=0;house<7;house++) {
+          const side=house%2?-1:1,hd=478+house*22,hx=center(hd)+side*(58+(house%3)*10),hg=48+((house*5)%4)*4;
+          addVillageHouse(hx,hg,hd,.72+((house*3)%4)*.07,house%3===0?mats.gold:mats.red);
+          addCrawler(hx+side*12,hg+4,hd-4,1.08,-side,house*1.1);
+        }
       }
 
       const goalD = level.strip + 28;
@@ -645,11 +689,15 @@
       block.position.set(-21.6+tile*4.8,18,-strip+12);scene.add(block);
     }
     const castleEast=102,castleDistance=strip+28,castleGround=height(castleEast,castleDistance);
-    put('box','#fff1cc',castleEast,castleGround+8,castleDistance,24,16,18);
-    put('box','#fff1cc',castleEast-12,castleGround+14,castleDistance,8,28,8);
-    put('box','#fff1cc',castleEast+12,castleGround+14,castleDistance,8,28,8);
-    put('roof','#ef3448',castleEast-12,castleGround+30,castleDistance,7,9,7,Math.PI/4);
-    put('roof','#ef3448',castleEast+12,castleGround+30,castleDistance,7,9,7,Math.PI/4);
+    put('box','#fff1cc',castleEast,castleGround+11,castleDistance,30,22,22);
+    put('box','#fff1cc',castleEast-17,castleGround+18,castleDistance,10,36,10);
+    put('box','#fff1cc',castleEast+17,castleGround+18,castleDistance,10,36,10);
+    put('box','#fff1cc',castleEast,castleGround+22,castleDistance,10,24,10);
+    put('roof','#ef3448',castleEast-17,castleGround+40,castleDistance,9,12,9,Math.PI/4);
+    put('roof','#ef3448',castleEast+17,castleGround+40,castleDistance,9,12,9,Math.PI/4);
+    put('roof','#ef3448',castleEast,castleGround+38,castleDistance,9,11,9,Math.PI/4);
+    put('box','#5e2227',castleEast,castleGround+8,castleDistance-11.5,7,12,.8);
+    for(const dx of [-10,10]) put('box','#ffd23f',castleEast+dx,castleGround+15,castleDistance-11.2,3,5,.7);
     if(preview) {
       const gate=level.gates[2];
       const propEast=gate.east+82,propDistance=gate.distance+5,propGround=height(propEast,propDistance);
