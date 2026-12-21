@@ -1,4 +1,4 @@
-# Aurora Mail Run
+# Skybound Coin Run
 
 [![make.fun](https://make.fun/badge/best-flight-game-20261220-1200.svg)](https://make.fun/bounty/best-flight-game-20261220-1200)
 [![rank](https://make.fun/badge/best-flight-game-20261220-1200/yc-2016/aurora-mail-run/rank.svg)](https://make.fun/bounty/best-flight-game-20261220-1200/leaderboard)

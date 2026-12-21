@@ -1,251 +1,236 @@
 (() => {
-  const { texture, flare } = Mail;
-  const gold = '#ffbd20', red = '#ed2638', white = '#fffdf5', ink = '#173b62';
-  function mailMark(context, left, top, size) {
-    context.save();
-    context.translate(left,top);
-    context.scale(size,size);
-    context.fillStyle = ink;
-    context.beginPath();
-    context.arc(0,0,66,0,Math.PI*2);
-    context.fill();
-    context.strokeStyle = white;
-    context.lineWidth = 5;
-    context.strokeRect(-38,-24,76,48);
-    context.beginPath();
-    context.moveTo(-38,-24);
-    context.lineTo(0,3);
-    context.lineTo(38,-24);
-    context.stroke();
-    context.restore();
+  const { texture } = Mail;
+  const basic = (color, options = {}) => new THREE.MeshBasicMaterial({ color, toneMapped: false, ...options });
+  const srgbBasic = (color, options = {}) => {
+    const material = basic(color, { fog: false, ...options });
+    material.color.convertSRGBToLinear();
+    return material;
+  };
+  const outlineMat = srgbBasic('#1d1428', { side: THREE.BackSide });
+  const red = srgbBasic('#e3000f'), redDark = srgbBasic('#a81218'), redBright = srgbBasic('#ff3b30');
+  const ivory = srgbBasic('#fff8ea'), white = srgbBasic('#ffffff'), ink = srgbBasic('#1b1524');
+  const blue = srgbBasic('#2868df'), blueDark = srgbBasic('#1748a8'), yellow = srgbBasic('#ffd12c');
+  const skin = srgbBasic('#ffc58a'), noseSkin = srgbBasic('#ffad67');
+  const brown = srgbBasic('#8c4b24'), brownDark = srgbBasic('#4d2817'), metal = srgbBasic('#76839a');
+  const eyeBlue = srgbBasic('#2f7ff0'), black = srgbBasic('#17111d');
+  const cockpitBlue = srgbBasic('#203253');
+
+  function capLogo() {
+    const map = texture(128, 128, (context, width, height) => {
+      context.clearRect(0, 0, width, height);
+      context.fillStyle = '#fffdf0';
+      context.beginPath();
+      context.arc(64, 64, 49, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = '#e62433';
+      for (const [x, y, w, h] of [
+        [30, 30, 15, 68], [83, 30, 15, 68],
+        [44, 30, 17, 15], [67, 30, 17, 15],
+        [44, 44, 15, 18], [69, 44, 15, 18],
+        [57, 58, 14, 22]
+      ]) context.fillRect(x, y, w, h);
+    });
+    map.magFilter = THREE.NearestFilter;
+    map.minFilter = THREE.NearestFilter;
+    map.encoding = THREE.sRGBEncoding;
+    return map;
   }
-  function wingPaint(context,width,height) {
-    context.fillStyle=gold;
-    context.fillRect(0,0,width,height);
-    context.fillStyle='#ffcb34';
-    context.fillRect(0,0,width,26);
-    for (const side of [-1,1]) {
-      context.save();
-      context.translate(side<0 ? 0 : width,0);
-      context.scale(-side,1);
-      context.transform(1,0,-.33,1,55,0);
-      for (const [start,span,paint] of [[-120,260,red],[140,42,white],[182,35,red],[217,13,white]]) {
-        context.fillStyle=paint;
-        context.fillRect(start,0,span,height);
-      }
-      context.restore();
-    }
-    context.fillStyle='#52210055';
-    for (let rib=106;rib<width;rib+=112) {
-      context.fillRect(rib,12,2,height);
-      for (let rivet=22;rivet<height;rivet+=23) context.fillRect(rib+6,rivet,3,3);
-    }
-    context.fillRect(0,196,width,4);
-    context.fillRect(0,24,width,2);
-    context.fillStyle=ink;
-    context.font='900 154px Arial';
-    context.fillText('AM-07',1210,170,526);
-    mailMark(context,515,111,1.21);
-  }
+
   function planeModel(scene) {
     const root = new THREE.Group();
     scene.add(root);
-    const paint = (color,options={}) => new THREE.MeshStandardMaterial({
-      color,roughness:.43,metalness:.09,side:THREE.DoubleSide,...options
-    });
-    const yellow = paint(gold), crimson = paint(red), ivory = paint(white);
-    const dark = paint(ink), metal = paint('#8194a0',{metalness:.68});
-    const glass = new THREE.MeshPhongMaterial({
-      color:0x11324b,specular:0x9fe5ff,shininess:85,emissive:0x041221,
-      transparent:true,opacity:.91,side:THREE.DoubleSide
-    });
-    function add(geometry,material,east=0,alt=0,depth=0,parent=root) {
-      const mesh = new THREE.Mesh(geometry,material);
-      mesh.position.set(east,alt,depth);
-      mesh.castShadow = !material.transparent;
-      mesh.receiveShadow = true;
+    const sphereCache = new Map();
+
+    function partBox(parent, material, x, y, z, width, height, depth, outline = true, edge = .14) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), material);
+      mesh.position.set(x, y, z);
       parent.add(mesh);
-      return mesh;
-    }
-    function box(material,east,alt,depth,width,height,length,parent=root) {
-      return add(new THREE.BoxGeometry(width,height,length),material,east,alt,depth,parent);
-    }
-    function oval(material,east,alt,depth,width,height,length,parent=root) {
-      const mesh = add(new THREE.SphereGeometry(1,24,16),material,east,alt,depth,parent);
-      mesh.scale.set(width,height,length);
-      return mesh;
-    }
-    function rod(material,start,end,radius,parent=root) {
-      const origin = new THREE.Vector3(...start);
-      const vector = new THREE.Vector3(...end).sub(origin);
-      const mesh = add(new THREE.CylinderGeometry(radius,radius,vector.length(),10),material,0,0,0,parent);
-      mesh.position.copy(origin).addScaledVector(vector,.5);
-      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),vector.normalize());
-      return mesh;
-    }
-    function skin(points,uvs,indices,material) {
-      const geometry = new THREE.BufferGeometry();
-      geometry.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
-      geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
-      geometry.setIndex(indices);
-      geometry.computeVertexNormals();
-      return add(geometry,material);
-    }
-    const sections = [
-      [-3.76,.72,.69,-.04],[-3.57,.91,.85,-.04],[-2.8,.94,.91,-.06],
-      [-2.4,.91,.94,-.09],[-1.42,.97,1,-.08],[.1,1,1.07,-.04],
-      [1,.93,1.04,-.03],[1.84,.77,.83,.03],[3.6,.49,.55,.18],
-      [5.47,.26,.33,.31],[6.06,.12,.19,.36],[6.21,.01,.02,.36]
-    ];
-    const shell = texture(1024,512,(context,width,height) => {
-      context.fillStyle=white;
-      context.fillRect(0,0,width,height);
-      context.fillStyle=red;
-      context.fillRect(0,0,112,height);
-      context.fillRect(0,209,width,94);
-      for (const side of [-1,1]) {
-        context.save();
-        context.translate(0,side===1 ? 0 : height);
-        context.scale(1,side);
-        context.transform(1,-.054,0,1,0,0);
-        context.fillStyle=white;
-        context.fillRect(130,131,width,65);
-        context.fillStyle=red;
-        context.fillRect(130,141,width,39);
-        context.fillStyle=red;
-        context.fillRect(130,183,width,12);
-        context.restore();
+      if (outline) {
+        const rim = new THREE.Mesh(new THREE.BoxGeometry(width + edge, height + edge, depth + edge), outlineMat);
+        rim.position.set(x, y, z);
+        parent.add(rim);
       }
-      context.fillStyle='#59221166';
-      for (const start of [28,99,221,482,611,821]) context.fillRect(start,0,2,height);
-    });
-    shell.encoding = THREE.sRGBEncoding;
-    const body = [], coords = [], faces = [];
-    sections.forEach(([depth,width,height,center],row) => {
-      for (let seg=0;seg<=32;seg++) {
-        const angle = seg/32*Math.PI*2;
-        body.push(Math.sin(angle)*width,center+Math.cos(angle)*height,depth);
-        coords.push((depth+3.76)/9.97,1-seg/32);
-        const vertex = row*33+seg;
-        if (row && seg) faces.push(vertex-34,vertex-1,vertex,vertex-34,vertex,vertex-33);
+      return mesh;
+    }
+
+    function sphereGeometry(segments) {
+      if (!sphereCache.has(segments)) {
+        sphereCache.set(segments, new THREE.SphereGeometry(1, segments, Math.max(6, segments - 2)));
       }
-    });
-    skin(body,coords,faces,paint(0xffffff,{map:shell}));
-    oval(glass,0,.82,-.4,.974,.96,2.11);
-    oval(crimson,0,1.62,.02,.82,.16,1.18);
-    for (const side of [-1,1]) {
-      rod(yellow,[side*.77,.56,-1.89],[side*.65,1.57,-1.13],.075);
-      rod(yellow,[side*.97,.53,.2],[side*.79,1.53,.1],.075);
-      rod(yellow,[side*.76,.49,1.37],[side*.69,1.53,.7],.07);
-      rod(dark,[side*.65,-.69,.13],[side*5.36,1.52,-1.29],.064);
-      rod(dark,[side*.65,-.69,.13],[side*5.36,1.52,.42],.048);
-      rod(metal,[side*.7,-.59,.12],[side*2.7,.28,-.48],.072);
-      box(dark,side*.972,.17,.22,.07,.07,.32);
-      oval(dark,side*.845,-.15,-3.22,.11,.44,.28);
-      rod(metal,[side*.69,-.54,-2.61],[side*.91,-.79,-2.24],.13);
+      return sphereCache.get(segments);
     }
-    rod(yellow,[0,.78,-2.44],[0,1.71,-1.28],.054);
-    oval(crimson,0,-.88,.18,.69,.49,1.82);
-    box(dark,0,-1.16,.22,.95,.24,1.64);
-    const cap = new THREE.Group();
-    root.add(cap);
-    oval(crimson,0,1.56,-.28,.72,.34,.73,cap);
-    oval(ivory,0,1.67,-.29,.69,.12,.7,cap);
-    oval(crimson,0,1.43,-.82,.48,.09,.53,cap);
-    oval(ivory,0,1.55,-.82,.42,.07,.47,cap);
-    box(dark,0,1.91,-.17,.9,.09,.19,cap);
-    const bag = paint('#c77a32');
-    const bagTrim = paint('#f4bd55');
-    oval(bag,.76,-.05,.76,.47,.53,.55);
-    box(bagTrim,.76,.01,.39,.52,.13,.13);
-    box(bagTrim,.76,-.43,.75,.3,.1,.07);
-    for (const side of [-1,1]) {
-      oval(crimson,side*.78,-1.36,-1.1,.38,.2,.64);
-      oval(ivory,side*.78,-1.47,-.84,.39,.16,.39);
+
+    function partBall(parent, material, x, y, z, rx, ry, rz, segments = 8, outline = true, edge = .11) {
+      const geometry = sphereGeometry(segments);
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.position.set(x, y, z);
+      mesh.scale.set(rx, ry, rz);
+      parent.add(mesh);
+      if (outline) {
+        const rim = new THREE.Mesh(geometry, outlineMat);
+        rim.position.set(x, y, z);
+        rim.scale.set(rx + edge, ry + edge, rz + edge);
+        parent.add(rim);
+      }
+      return mesh;
     }
-    const wingMap = texture(2048,256,wingPaint);
-    wingMap.encoding = THREE.sRGBEncoding;
-    const wingMaterial = paint(0xffffff,{map:wingMap,roughness:.53});
-    function wing(span,chord,alt,depth,material) {
-      const points = [],uvs = [],indices = [];
-      const profile = [[0,0],[.045,.061],[.25,.094],[.62,.069],[.99,.013],[1,-.014],[.31,-.041],[.06,-.035],[0,0]];
-      const cross = [-1,-.99,-.947,-.8,-.4,0,.4,.8,.947,.99,1];
-      cross.forEach((value,row) => {
-        const edge = Math.abs(value);
-        const scale = 1-.17*edge**3-.22*edge**49;
-        profile.forEach(([along,rise],seg) => {
-          points.push(value*span,alt+edge*.2+rise*chord*scale,depth+(along-.5)*scale*chord+edge**2*.28);
-          uvs.push((value+1)*.5,1-along);
-          const current = row*9+seg;
-          if (row && seg) indices.push(current-10,current-9,current,current-10,current,current-1);
-        });
-      });
-      skin(points,uvs,indices,material);
-      for (const side of [-1,1]) oval(crimson,side*span,alt+.23,depth+.28,.1,chord*.05,chord*.32);
+
+    function partCylinder(parent, material, x, y, z, radiusTop, radiusBottom, height, segments = 10, outline = true) {
+      const geometry = new THREE.CylinderGeometry(radiusTop, radiusBottom, height, segments);
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.position.set(x, y, z);
+      parent.add(mesh);
+      if (outline) {
+        const rim = new THREE.Mesh(new THREE.CylinderGeometry(radiusTop + .09, radiusBottom + .09, height + .1, segments), outlineMat);
+        rim.position.set(x, y, z);
+        parent.add(rim);
+      }
+      return mesh;
     }
-    wing(6.95,2.62,1.55,-.65,wingMaterial);
-    wing(3.12,1.51,.49,4.97,crimson);
-    for (const side of [-1,1]) {
-      box(ivory,side*2.33,.725,5.13,.34,.047,1.37).rotation.y=side*.19;
-      rod(dark,[side*.4,.66,5.54],[side*2.87,.78,5.71],.022);
-      rod(dark,[side*2.4,1.76,.22],[side*7.63,1.863,.31],.021);
+
+    // Short, round-fat chibi fuselage. Nose points toward -Z.
+    partBall(root, red, 0, .18, .18, 1.78, 1.42, 2.38, 12, true, .16);
+    partBall(root, white, 0, -.62, .14, 1.68, .86, 2.28, 12, true, .13);
+    partBall(root, white, 0, .12, -2.02, 1.58, 1.46, .42, 12, true, .12);
+    partBall(root, red, 0, .08, -2.72, 1.34, 1.36, 1.44, 12, true, .14);
+    partBall(root, redBright, 0, .42, -2.86, .84, .68, .84, 8, false);
+
+    // Round open cockpit tub and chunky rim, sized for the smaller pilot.
+    partBall(root, cockpitBlue, 0, 1.18, -.56, 1.16, .48, 1.16, 12, false);
+    const cockpitRimOutline = new THREE.Mesh(new THREE.TorusGeometry(1.24, .22, 8, 20), outlineMat);
+    cockpitRimOutline.rotation.x = Math.PI / 2;
+    cockpitRimOutline.position.set(0, 1.55, -.56);
+    root.add(cockpitRimOutline);
+    const cockpitRim = new THREE.Mesh(new THREE.TorusGeometry(1.24, .14, 8, 20), white);
+    cockpitRim.rotation.x = Math.PI / 2;
+    cockpitRim.position.set(0, 1.55, -.56);
+    root.add(cockpitRim);
+
+    // Chunky red/white stubby wings with dark voxel outlines.
+    for (const side of [-1, 1]) {
+      const wing = new THREE.Group();
+      wing.position.set(0, .02, -.04);
+      wing.rotation.z = -side * .045;
+      root.add(wing);
+      partBall(wing, red, side * 3.35, 0, 0, 2.35, .58, 1.48, 12, true, .1);
+      partBall(wing, white, side * 5.18, 0, 0, .52, .58, 1.48, 12, true, .08);
+      partBall(wing, white, side * 3.35, .38, -.66, 1.95, .12, .28, 10, false);
+      partBall(wing, redDark, side * 3.35, -.4, .02, 1.95, .1, 1.18, 10, false);
     }
-    const shape = new THREE.Shape();
-    shape.moveTo(3.26,.5);
-    shape.lineTo(4.79,2.52);
-    shape.quadraticCurveTo(5.18,2.91,5.88,2.7);
-    shape.lineTo(6.11,.42);
-    shape.closePath();
-    const fin = add(new THREE.ExtrudeGeometry(shape,{depth:.125,bevelSize:.05,bevelThickness:.05,bevelSegments:2}),crimson,.063,0,0);
-    fin.rotation.y=-Math.PI/2;
-    const emblem = new THREE.Mesh(new THREE.CircleGeometry(.31,32),ivory);
-    emblem.position.set(.19,1.73,5.03);
-    emblem.rotation.y=-Math.PI/2;
-    root.add(emblem);
-    for (const side of [-1,1]) {
-      const stripe = box(ivory,.125*side,1.58,5.14,.017,.24,1.8);
-      stripe.rotation.x=-.25;
-      box(yellow,.126*side,1.28,5.06,.02,.09,1.93).rotation.x=-.25;
-      rod(dark,[side*.117,.61,5.7],[side*.117,2.68,5.59],.015);
+
+    // Big chibi tail with a tall red/white fin.
+    partBall(root, red, 0, .72, 2.36, 2.65, .42, .76, 12, true, .1);
+    partBall(root, white, -2.42, .72, 2.36, .48, .44, .77, 10, true, .08);
+    partBall(root, white, 2.42, .72, 2.36, .48, .44, .77, 10, true, .08);
+    partBall(root, red, 0, 1.72, 2.42, .42, 1.2, .72, 12, true, .1);
+    partBall(root, white, 0, 1.88, 2.18, .45, .16, .24, 8, false);
+    partBall(root, yellow, -.36, 1.98, 2.42, .1, .38, .38, 8, false);
+    partBall(root, yellow, .36, 1.98, 2.42, .1, .38, .38, 8, false);
+
+    // Brown shoe-like landing gear.
+    const shoes = new THREE.Group();
+    root.add(shoes);
+    for (const side of [-1, 1]) {
+      partBox(shoes, metal, side * .92, -.9, .22, .28, .86, .34, true, .08).rotation.z = side * .26;
+      partBox(shoes, brown, side * 1.62, -1.23, .45, 1.16, .78, 1.86, true, .14);
+      partBox(shoes, brownDark, side * 1.62, -1.2, -.64, 1.24, .52, .82, true, .12);
+      partBox(shoes, brownDark, side * 1.62, -1.62, .42, 1.3, .22, 2.04, true, .1);
+      partBox(shoes, ivory, side * 1.62, -1.56, .47, 1.22, .08, .25, false);
     }
-    rod(dark,[0,1.05,1.23],[0,2.01,1.7],.027);
-    rod(dark,[0,2,1.69],[0,2.64,5.34],.009);
-    const gear = new THREE.Group();
-    root.add(gear);
-    gear.position.y=-.62;
-    for (const side of [-1,1]) {
-      rod(dark,[side*.54,0,-1.73],[side*1.41,-1.26,-1.1],.097,gear);
-      rod(metal,[side*.61,0,.06],[side*1.41,-1.26,-1.1],.078,gear);
-      oval(dark,side*1.42,-1.26,-1.1,.24,.55,.55,gear);
-      oval(metal,side*1.63,-1.26,-1.1,.045,.24,.24,gear);
+
+    // Big chunky two-blade propeller.
+    const propeller = new THREE.Group();
+    propeller.position.set(0, .08, -4.54);
+    root.add(propeller);
+    partBall(propeller, red, 0, 0, 0, .48, 1.92, .28, 12, true, .08);
+    partBall(propeller, white, 0, 1.55, 0, .5, .48, .3, 10, true, .07);
+    partBall(propeller, white, 0, -1.55, 0, .5, .48, .3, 10, true, .07);
+    partBox(propeller, redDark, 0, 0, .2, .92, .92, .22, true, .1);
+    partBall(propeller, yellow, 0, 0, -.28, .42, .42, .3, 8, true, .08);
+
+    // Proportionate open-cockpit pilot, seated inside the round cockpit, facing -Z.
+    const pilot = new THREE.Group();
+    const pilotSeatY = .42;
+    pilot.scale.setScalar(.46);
+    pilot.position.set(0, pilotSeatY, -.56);
+    root.add(pilot);
+    partBox(pilot, blue, 0, 2.06, 0, 2.08, 1.55, 1.18, true, .14);
+    partBox(pilot, red, 0, 2.72, 0, 2.48, .52, 1.32, true, .14);
+    partBox(pilot, blue, 0, 2.12, -.64, 1.18, 1.0, .16, true, .08);
+    for (const side of [-1, 1]) {
+      partBox(pilot, blue, side * .56, 2.3, .61, .34, 1.12, .16, true, .08);
+      partBall(pilot, yellow, side * .34, 2.44, -.76, .16, .16, .1, 8, true, .06);
+      partBall(pilot, yellow, side * .56, 2.76, .73, .16, .16, .1, 8, true, .06);
     }
-    rod(dark,[0,.84,5.24],[0,-.19,5.66],.062,gear);
-    oval(dark,0,-.25,5.66,.14,.27,.27,gear);
-    const prop = new THREE.Group();
-    root.add(prop);
-    prop.position.z=-3.96;
-    oval(dark,0,0,-3.78,.74,.71,.22);
-    oval(crimson,0,0,-4.04,.36,.36,.46);
-    for (const side of [-1,1]) {
-      oval(dark,0,side*1.09,0,.127,1.19,.041,prop);
-      oval(yellow,0,side*2.12,0,.083,.15,.043,prop);
+
+    // Chibi head: 1.44 wide vs 3.56 fuselage body (~40%).
+    partBall(pilot, skin, 0, 3.74, -.08, 1.56, 1.46, 1.42, 10, true, .14);
+    partBall(pilot, skin, -1.53, 3.72, -.04, .31, .42, .28, 8, true, .08);
+    partBall(pilot, skin, 1.53, 3.72, -.04, .31, .42, .28, 8, true, .08);
+
+    // Blue eyes, brows, big round nose, thick black mustache.
+    for (const side of [-1, 1]) {
+      partBall(pilot, white, side * .55, 4.02, -1.36, .33, .46, .19, 8, true, .06);
+      partBall(pilot, eyeBlue, side * .55, 3.99, -1.52, .19, .28, .1, 8, false);
+      partBall(pilot, black, side * .55, 3.98, -1.61, .09, .17, .06, 8, false);
+      const brow = partBox(pilot, black, side * .57, 4.6, -1.36, .58, .15, .15, false);
+      brow.rotation.z = side * .14;
     }
-    add(new THREE.CircleGeometry(2.26,48),paint(0xd8efff,{opacity:.108,transparent:true,depthWrite:false}),0,0,-3.99);
-    const lamps = [];
-    for (const [east,alt,depth,tint] of [[-8.3,1.83,-.59,0xff1010],[8.3,1.83,-.59,0x04ff99],[0,2.74,5.77,0xffffff]]) {
-      oval(new THREE.MeshBasicMaterial({color:tint,toneMapped:false}),east,alt,depth,.11,.094,.129);
-      lamps.push(flare(root,tint,1.85,east,alt,depth+.11));
+    partBall(pilot, noseSkin, 0, 3.48, -1.68, .57, .52, .64, 10, true, .1);
+    for (const side of [-1, 1]) {
+      const stache = partBox(pilot, black, side * .5, 2.98, -1.52, .9, .34, .32, true, .08);
+      stache.rotation.z = side * .19;
+      partBall(pilot, black, side * .94, 3.06, -1.48, .24, .24, .2, 8, false);
     }
-    function animate(clock,speed,extension) {
-      prop.rotation.z = clock*(36+speed*.17);
-      gear.scale.y = .012+.988*extension;
-      gear.scale.x = .27+.73*extension;
-      gear.visible = extension>.03;
-      lamps[2].material.opacity = .24+.76*Math.max(0,Math.cos(clock*5))**14;
-      lamps[0].material.opacity=.22+.78*Math.max(0,Math.cos(clock*3.8))**12;
-      lamps[1].material.opacity=.22+.78*Math.max(0,Math.cos(clock*3.8+Math.PI))**12;
+    partBox(pilot, black, 0, 3.02, -1.57, .42, .26, .28, false);
+
+    // Red cap with white circle + red M on both front and back.
+    partBall(pilot, red, 0, 4.97, -.06, 1.66, .73, 1.52, 10, true, .14);
+    partBox(pilot, redDark, 0, 4.68, -1.25, 2.02, .23, .88, true, .12);
+    partBox(pilot, ivory, 0, 4.73, -.06, 2.56, .16, 2.32, false);
+    const logoMap = capLogo();
+    const logoMaterial = basic(0xffffff, { map: logoMap, transparent: true, alphaTest: .08, side: THREE.DoubleSide, fog: false });
+    const frontLogo = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 1.16), logoMaterial);
+    frontLogo.position.set(0, 5.12, -1.78);
+    frontLogo.rotation.y = Math.PI;
+    pilot.add(frontLogo);
+    const backLogo = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 1.42), logoMaterial);
+    backLogo.position.set(0, 5.08, 1.56);
+    pilot.add(backLogo);
+
+    // Red shirt arms with white gloves; right arm waves overhead.
+    const leftArm = new THREE.Group();
+    leftArm.position.set(-1.28, 2.7, 0);
+    leftArm.rotation.z = -.26;
+    pilot.add(leftArm);
+    partBox(leftArm, red, -.08, -.5, -.02, .64, 1.16, .68, true, .12);
+    partBall(leftArm, white, -.12, -1.14, -.12, .44, .4, .44, 8, true, .1);
+
+    const waveArm = new THREE.Group();
+    waveArm.position.set(1.28, 2.74, 0);
+    waveArm.rotation.z = -.52;
+    pilot.add(waveArm);
+    partBox(waveArm, red, 0, .68, 0, .64, 1.42, .68, true, .12);
+    partBall(waveArm, white, 0, 1.52, 0, .48, .46, .46, 8, true, .1);
+    partBall(waveArm, white, .27, 1.47, -.06, .21, .25, .22, 8, false);
+
+    // Small wingtip nav lamps.
+    for (const side of [-1, 1]) {
+      partBall(root, side < 0 ? redBright : srgbBasic('#54f7b0'), side * 5.72, .12, -.04, .16, .16, .16, 8, true, .06);
     }
-    return {root,animate};
+
+    function animate(clock, speed, extension) {
+      propeller.rotation.z = clock * (24 + speed * .22);
+      pilot.position.y = pilotSeatY + Math.sin(clock * 2.2) * .025;
+      waveArm.rotation.z = -.52 + Math.sin(clock * 7.4) * .34;
+      waveArm.rotation.x = .08 + Math.sin(clock * 5.3) * .1;
+      leftArm.rotation.z = -.26 + Math.sin(clock * 2.4) * .04;
+      shoes.position.y = -.08 * (1 - extension) + Math.sin(clock * 3.1) * .025;
+      shoes.rotation.x = extension * .04;
+    }
+
+    return { root, animate };
   }
-  Mail.planeModel=planeModel;
+
+  Mail.planeModel = planeModel;
 })();

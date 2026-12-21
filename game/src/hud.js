@@ -15,8 +15,8 @@
   }
   function report(state,levels) {
     dom.stamp.textContent=state.mode==='clear'?'ROUTE COMPLETE':state.mode==='victory'?'DELIVERY CONFIRMED':'FLIGHT REPORT';
-    dom.headline.textContent=state.mode==='clear'?`${levels[state.level].name} clear`:state.mode==='victory'?'Aurora delivered':'Flight lost';
-    dom.reason.textContent=state.mode==='crash'?state.crashReason:state.mode==='victory'?'The northern post arrives before sunrise.':`Threshold ${levels[state.level].target.toLocaleString()} cleared.`;
+    dom.headline.textContent=state.mode==='clear'?`${levels[state.level].name} clear`:state.mode==='victory'?'Skybound delivered':'Flight lost';
+    dom.reason.textContent=state.mode==='crash'?state.crashReason:state.mode==='victory'?'Every route cleared and the post landed clean.':`Threshold ${levels[state.level].target.toLocaleString()} cleared.`;
     const details=state.mode==='victory'
       ? [['Ring score',state.score-420],['Landing bonus','+420'],['Total',state.score]]
       : [['Route score',state.score],['Rings cleared',`${state.next} / ${levels[state.level].gates.length}`],['Next threshold',levels[Math.min(state.level+1,levels.length-1)].target]];
@@ -25,7 +25,7 @@
   }
   function render(state,levels,paused=false) {
     const level=levels[state.level];
-    dom.title.hidden=state.shot ? state.shot!=='title' : state.mode!=='title';
+    dom.title.hidden=state.shot ? !['title','cover'].includes(state.shot) : state.mode!=='title';
     dom.hud.hidden=!['play'].includes(state.mode);
     document.body.classList.toggle('in-flight',state.mode==='play');
     dom.curtain.hidden=!['clear','victory','crash'].includes(state.mode);
@@ -33,10 +33,10 @@
     if (state.mode==='clear' || state.mode==='victory' || state.mode==='crash') report(state,levels);
     if (state.mode!=='play') return;
     mapContext.clearRect(0,0,minimap.width,minimap.height);
-    mapContext.fillStyle='#071c31';mapContext.fillRect(0,0,minimap.width,minimap.height);
-    mapContext.strokeStyle='#57d9d588';mapContext.lineWidth=2;mapContext.beginPath();
+    mapContext.fillStyle='#0b3d9c';mapContext.fillRect(0,0,minimap.width,minimap.height);
+    mapContext.strokeStyle='#a8f7ff';mapContext.lineWidth=2;mapContext.beginPath();
     level.gates.forEach((point,index)=>{const x=90+point.east*.52,y=100-point.distance/level.strip*82;if(index===0)mapContext.moveTo(x,y);else mapContext.lineTo(x,y);});mapContext.stroke();
-    level.gates.forEach((point,index)=>{const x=90+point.east*.52,y=100-point.distance/level.strip*82;mapContext.fillStyle=index<state.next?'#ffca43':'#f7f7e8';mapContext.beginPath();mapContext.arc(x,y,index===state.next?4:2.5,0,Math.PI*2);mapContext.fill();});
+    level.gates.forEach((point,index)=>{const x=90+point.east*.52,y=100-point.distance/level.strip*82;mapContext.fillStyle=index<state.next?'#ffd23f':'#fffdf2';mapContext.beginPath();mapContext.arc(x,y,index===state.next?4:2.5,0,Math.PI*2);mapContext.fill();});
     mapContext.fillStyle='#ff4050';mapContext.beginPath();mapContext.arc(90+state.position.x*.52,100+state.position.z/level.strip*82,4,0,Math.PI*2);mapContext.fill();
     dom.levelName.textContent=`LEVEL ${state.level+1}  /  ${level.name}`;
     dom.score.textContent=`${Math.round(state.score).toLocaleString()} / ${level.target.toLocaleString()}`;

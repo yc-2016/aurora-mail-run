@@ -40,7 +40,7 @@
     const time = { value:0 };
     const uniform = {
       sunDir:{ value:sunDir }, time,
-      night:{ value:index===2 ? 1 : 0 },
+      night:{ value:0 },
       horizon:{ value:new THREE.Color(level.fog) },
       zenith:{ value:new THREE.Color(level.sky[0]) },
       middle:{ value:new THREE.Color(level.sky[1]) },
@@ -100,12 +100,14 @@
         }`
     }));
     dome.renderOrder = -10;
-    scene.add(dome);
+    if(index!==0) scene.add(dome);
     const halo = flare(scene,index===2 ? 0x8cdfef : 0xffcf6f,1950,0,0,0);
     halo.material.opacity = .39;
     const clouds = [];
-    const maps = Array.from({length:5},() => cloudMap(rng,index));
-    for (let count=0;count<58;count++) {
+    const cloudPalette = index===2 ? ['#c8b8df','#fff0e6'] : index===1 ? ['#ffd0a1','#fff4df'] : ['#e8f4ff','#ffffff'];
+    const cloudMaterials = cloudPalette.map(color => new THREE.MeshBasicMaterial({color,toneMapped:false,fog:false}));
+    const cloudGeo = new THREE.BoxGeometry(1,1,1);
+    for (let count=0;count<46;count++) {
       const angle = count*2.4;
       const height = .08+rng()**1.8*.51;
       const radius = 2400+rng()*1700;
@@ -113,15 +115,16 @@
       const offset = new THREE.Vector3(Math.sin(angle)*radius,height*radius,-Math.cos(angle)*radius);
       if (offset.clone().normalize().distanceTo(sunDir)<.19) continue;
       const puff = new THREE.Group();
-      const cloudMaterial = new THREE.MeshLambertMaterial({color:0xffffff});
-      const puffs = 5+Math.floor(rng()*5);
+      const puffs = 5+Math.floor(rng()*4);
       for(let puffIndex=0;puffIndex<puffs;puffIndex++) {
-        const radius=size*(.09+rng()*.075);
-        const sphere=new THREE.Mesh(new THREE.SphereGeometry(radius,14,10),cloudMaterial);
-        sphere.position.set((puffIndex-(puffs-1)/2)*radius*1.3,rng()*radius*.55,0);
-        puff.add(sphere);
+        const block=new THREE.Mesh(cloudGeo,cloudMaterials[(puffIndex+count)%cloudMaterials.length]);
+        const tall=size*(.105+rng()*.075);
+        const wide=size*(.25+rng()*.14);
+        block.scale.set(wide,tall,size*(.12+rng()*.06));
+        block.position.set((puffIndex-(puffs-1)/2)*size*.2,(rng()-.28)*size*.085,(rng()-.5)*size*.04);
+        puff.add(block);
       }
-      puff.scale.setScalar(1.55);
+      puff.scale.setScalar(1.42);
       clouds.push({puff,offset});
       scene.add(puff);
     }
