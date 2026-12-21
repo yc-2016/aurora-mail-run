@@ -387,6 +387,20 @@
         }
       }
 
+      function addVillageHouse(x, y, distance, scale = 1, roofMaterial = mats.red) {
+        const group = new THREE.Group();
+        group.position.set(x, y, -distance);
+        group.scale.setScalar(scale);
+        scene.add(group);
+        partBox(group, brickMat, 0, 7, 0, 17, 14, 13, true, .3);
+        partBox(group, mats.black, 0, 5.5, 6.7, 4.2, 7, .55, false);
+        partBox(group, mats.yellow, -5, 8, 6.75, 3.2, 3.2, .5, true, .12);
+        partBox(group, mats.yellow, 5, 8, 6.75, 3.2, 3.2, .5, true, .12);
+        partBall(group, roofMaterial, 0, 16, 0, 11, 5.2, 8.8, 10, true, .3);
+        partBox(group, questionMat, 0, 22, 0, 5.2, 5.2, 5.2, true, .22);
+        partBox(group, mats.greenDark, 0, 25.5, 0, 3.4, 2.2, 3.4, true, .16);
+      }
+
       function addHill(x, y, distance, width, height, length, material, spotMaterial = null) {
         const group = new THREE.Group();
         group.position.set(x, y, -distance);
@@ -477,6 +491,8 @@
         }
         if (!compact) brickBlock(east - 36, alt + 5, distance + 12, 8.6, 8.6, true);
         addPipe(east - (cover ? 18 : 26), top, distance + 4, cover ? 14 : 18, true, seedIndex * .9);
+        addVillageHouse(east + (cover ? 24 : 42), baseY, distance + 24, compact ? .72 : .9, index === 2 ? mats.shell : mats.red);
+        if (!compact) addVillageHouse(east - 48, baseY - 2, distance + 34, .7, index === 1 ? mats.gold : mats.redDark);
         addMushroom(east - (cover ? 4 : 8), top, distance + 9, cover ? .95 : 1.0);
         addBush(east + (cover ? 6 : -38), top, distance + 2, .95);
         if (!cover) {

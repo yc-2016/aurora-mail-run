@@ -21,24 +21,6 @@
   camera.position.set(0,34,73);
   const cockpit=new THREE.Group();
   camera.add(cockpit);
-  const cockpitMat=new THREE.MeshBasicMaterial({color:0x173d59});
-  const cockpitTrim=new THREE.MeshBasicMaterial({color:0xffc84a});
-  function cockpitBar(a,b,r,material=cockpitMat) {
-    const start=new THREE.Vector3(...a),end=new THREE.Vector3(...b),delta=end.clone().sub(start);
-    const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r,r,delta.length(),8),material);
-    mesh.position.copy(start).add(end).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());cockpit.add(mesh);
-  }
-  cockpitBar([-1.25,-.2,-2.35],[-.75,1.25,-2.35],.028);
-  cockpitBar([1.25,-.2,-2.35],[.75,1.25,-2.35],.028);
-  const dash=new THREE.Mesh(new THREE.BoxGeometry(2.6,.68,.52),new THREE.MeshBasicMaterial({color:0x102b43}));dash.position.set(0,-1.04,-1.86);cockpit.add(dash);
-  const gaugeMat=new THREE.MeshBasicMaterial({color:0x62f4dc});
-  for(const [x,y,r] of [[-.73,-1.04,.21],[-.25,-1.04,.16],[.2,-1.04,.16],[.7,-1.04,.2]]){
-    const gauge=new THREE.Mesh(new THREE.CircleGeometry(r,24),gaugeMat);gauge.position.set(x,y,-1.64);cockpit.add(gauge);
-    cockpitBar([x,y,-1.62],[x+r*.48,y+r*.54,-1.6],.012,cockpitTrim);
-  }
-  for(const x of [-.94,-.63,-.31,0,.31,.63,.94]) cockpitBar([x,-.72,-1.58],[x,-.64,-1.58],.012,cockpitTrim);
-  cockpitBar([-.48,-.35,-2.14],[-.31,-.1,-2.14],.035);
-  cockpitBar([.48,-.35,-2.14],[.31,-.1,-2.14],.035);
   cockpit.visible=false;
   const query=new URLSearchParams(location.search);
   const seed=Number(query.get('seed')||7)||7;
@@ -158,7 +140,7 @@
   function follow(dt) {
     const forward=new THREE.Vector3(Math.sin(state.heading),state.pitch*.45,-Math.cos(state.heading));
     const isCockpit=state.cameraMode==='cockpit';
-    cockpit.visible=isCockpit;
+    cockpit.visible=false;
     plane.root.visible=!isCockpit;
     if (state.shot==='cover' && !isCockpit) {
       const right=new THREE.Vector3(Math.cos(state.heading),0,Math.sin(state.heading));
