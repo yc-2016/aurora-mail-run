@@ -324,7 +324,7 @@
 
   function render(state,levels,paused=false) {
     const level=levels[state.level];
-    dom.title.hidden=state.shot ? !['title','cover'].includes(state.shot) : state.mode!=='title';
+    dom.title.hidden=state.shot ? state.shot!=='title' : state.mode!=='title';
     dom.hud.hidden=!['play'].includes(state.mode);
     document.body.classList.toggle('in-flight',state.mode==='play');
     document.body.classList.toggle('shot-cover',state.shot==='cover');
@@ -389,7 +389,7 @@
     gauges.hull.classList.toggle('critical',hull<75);
     gauges.speed.classList.toggle('critical',state.stall||speedKt<29*1.94);
 
-    const crisis=state.shot==='crisis';
+    const crisis=state.shot==='crisis'||state.shot==='cover';
     const lowFuel=crisis||fuel<20;
     const gearBad=crisis||hull<75;
     const stalling=crisis||state.stall||speedKt<29*1.94;

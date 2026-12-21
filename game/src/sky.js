@@ -34,18 +34,20 @@
       context.fill();
     });
   }
-  function skyWorld(scene,level,index,seed) {
+  function skyWorld(scene,level,index,seed,shot=null) {
     const rng = random(seed*41+26);
     const sunDir = new THREE.Vector3(...level.sun).normalize();
     const time = { value:0 };
+    const crisisSunset=shot==='crisis'||shot==='cover';
+    const skyColors=index===0&&!crisisSunset ? ['#2f6fe6','#5ea9ff','#a9ebff','#fff2a8'] : level.sky;
     const uniform = {
       sunDir:{ value:sunDir }, time,
       night:{ value:0 },
       horizon:{ value:new THREE.Color(level.fog) },
-      zenith:{ value:new THREE.Color(level.sky[0]) },
-      middle:{ value:new THREE.Color(level.sky[1]) },
-      lower:{ value:new THREE.Color(level.sky[2]) },
-      warm:{ value:new THREE.Color(level.sky[3]) },
+      zenith:{ value:new THREE.Color(skyColors[0]) },
+      middle:{ value:new THREE.Color(skyColors[1]) },
+      lower:{ value:new THREE.Color(skyColors[2]) },
+      warm:{ value:new THREE.Color(skyColors[3]) },
       sea:{ value:new THREE.Color(level.water[0]) },
       shoal:{ value:new THREE.Color(level.water[1]) }
     };
@@ -100,34 +102,113 @@
         }`
     }));
     dome.renderOrder = -10;
-    if(index!==0) scene.add(dome);
+    scene.add(dome);
+    // Three hazy silhouette ridges give the horizon genuine depth.
+    const ridgeGroup=new THREE.Group();
+    scene.add(ridgeGroup);
+    const ridgePalette=crisisSunset
+      ? ['#7078c8','#8d5da7','#4f3072']
+      : index===1
+        ? ['#7d6e9d','#965371','#5c384d']
+        : index===2
+          ? ['#564d80','#41376a','#2a2248']
+          : ['#86b8e6','#618fca','#456eae'];
+    const ridgeSpecs=[[2500,520,.46,1.1],[1750,380,.62,2.7],[1180,265,.78,4.6]];
+    ridgeSpecs.forEach(([radius,height,opacity,phase],layer)=>{
+      const segments=180,vertices=[],indices=[];
+      for(let step=0;step<=segments;step++){
+        const angle=step/segments*Math.PI*2;
+        const wave=.36+.25*Math.sin(angle*3+phase)+.18*Math.sin(angle*7+phase*1.9)
+          +.13*Math.abs(Math.sin(angle*12+phase*.8))+.08*Math.sin(angle*19+phase*2.3);
+        const top=height*(.4+wave*(layer===0?1.05:.92));
+        const x=Math.sin(angle)*radius,z=-Math.cos(angle)*radius;
+        vertices.push(x,-700,z,x,top,z);
+        if(step<segments){
+          const base=step*2;
+          indices.push(base,base+1,base+2,base+1,base+3,base+2);
+        }
+      }
+      const geometry=new THREE.BufferGeometry();
+      geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+      geometry.setIndex(indices);
+      const mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({
+        color:ridgePalette[layer],transparent:true,opacity,depthWrite:false,fog:false,toneMapped:false,side:THREE.DoubleSide
+      }));
+      mesh.renderOrder=-9+layer;
+      ridgeGroup.add(mesh);
+    });
     const halo = flare(scene,index===2 ? 0x8cdfef : 0xffcf6f,1950,0,0,0);
     halo.material.opacity = .39;
-    const clouds = [];
-    const cloudPalette = index===2 ? ['#c8b8df','#fff0e6'] : index===1 ? ['#ffd0a1','#fff4df'] : ['#e8f4ff','#ffffff'];
+    const cloudPalette = crisisSunset ? ['#ff9f76','#ffd0a6','#fff0d8'] : index===2 ? ['#c8b8df','#fff0e6'] : index===1 ? ['#ffd0a1','#fff4df'] : ['#e8f4ff','#ffffff'];
     const cloudMaterials = cloudPalette.map(color => new THREE.MeshBasicMaterial({color,toneMapped:false,fog:false}));
     const cloudGeo = new THREE.BoxGeometry(1,1,1);
-    for (let count=0;count<46;count++) {
-      const angle = count*2.4;
-      const height = .08+rng()**1.8*.51;
-      const radius = 2400+rng()*1700;
-      const size = radius*(.18+rng()*.49);
-      const offset = new THREE.Vector3(Math.sin(angle)*radius,height*radius,-Math.cos(angle)*radius);
-      if (offset.clone().normalize().distanceTo(sunDir)<.19) continue;
-      const puff = new THREE.Group();
+    const cloudGroup = new THREE.Group();
+    scene.add(cloudGroup);
+    const cloudBatches = cloudMaterials.map(() => []);
+    const cloudDummy = new THREE.Object3D();
+    let cloudCount = 0;
+    function addCloud(offset,size,scale=1) {
       const puffs = 5+Math.floor(rng()*4);
+      const puffScale = 1.34*scale;
       for(let puffIndex=0;puffIndex<puffs;puffIndex++) {
-        const block=new THREE.Mesh(cloudGeo,cloudMaterials[(puffIndex+count)%cloudMaterials.length]);
         const tall=size*(.105+rng()*.075);
         const wide=size*(.25+rng()*.14);
-        block.scale.set(wide,tall,size*(.12+rng()*.06));
-        block.position.set((puffIndex-(puffs-1)/2)*size*.2,(rng()-.28)*size*.085,(rng()-.5)*size*.04);
-        puff.add(block);
+        const deep=size*(.12+rng()*.06);
+        const localX=(puffIndex-(puffs-1)/2)*size*.2;
+        const localY=(rng()-.28)*size*.085;
+        const localZ=(rng()-.5)*size*.04;
+        cloudDummy.position.set(offset.x+localX*puffScale,offset.y+localY*puffScale,offset.z+localZ*puffScale);
+        cloudDummy.scale.set(wide*puffScale,tall*puffScale,deep*puffScale);
+        cloudDummy.rotation.set(0,0,0);
+        cloudDummy.updateMatrix();
+        cloudBatches[(puffIndex+cloudCount)%cloudMaterials.length].push(cloudDummy.matrix.clone());
       }
-      puff.scale.setScalar(1.42);
-      clouds.push({puff,offset});
-      scene.add(puff);
+      cloudCount++;
     }
+    for (let count=0;count<64;count++) {
+      const frontBiased=count<38;
+      const angle=frontBiased?(count%2?1:-1)*(.16+rng()*1.3):count*2.4+rng()*.5;
+      const height=frontBiased?.09+rng()*.4:.08+rng()**.9*.52;
+      const radius=2150+rng()*1450;
+      const size=radius*(.12+rng()*.31);
+      const offset = new THREE.Vector3(Math.sin(angle)*radius,height*radius,-Math.cos(angle)*radius);
+      if (offset.clone().normalize().distanceTo(sunDir)<.16) continue;
+      addCloud(offset,size);
+    }
+    // Deterministic corner clouds keep sky corners populated in the hero shots.
+    for(const [east,alt,depth,scale] of [[-1420,720,-1600,.95],[1390,880,-1580,.9],[-840,1180,-2260,.8],[980,1280,-2290,.85]]){
+      addCloud(new THREE.Vector3(east,alt,depth),390,scale);
+    }
+    cloudBatches.forEach((matrices,materialIndex)=>{
+      if(!matrices.length) return;
+      const mesh=new THREE.InstancedMesh(cloudGeo,cloudMaterials[materialIndex],matrices.length);
+      matrices.forEach((matrix,instanceIndex)=>mesh.setMatrixAt(instanceIndex,matrix));
+      mesh.instanceMatrix.needsUpdate=true;
+      mesh.frustumCulled=false;
+      cloudGroup.add(mesh);
+    });
+    // V-formation bird flocks drift across the warm upper sky.
+    const birdMaterial=new THREE.MeshBasicMaterial({color:index===2?'#1a2149':'#252b57',side:THREE.DoubleSide,transparent:true,opacity:.86,depthWrite:false,fog:false,toneMapped:false});
+    const flocks=[];
+    function addFlock(offset,spread,phase) {
+      const vertices=[];
+      for(let bird=0;bird<7;bird++){
+        const side=bird===0?0:(bird%2?1:-1),row=Math.ceil(bird/2);
+        const bx=side*row*spread*.78,by=-row*spread*.18+(rng()-.5)*4;
+        const span=spread*(.68-row*.035);
+        vertices.push(bx,by,0,bx-span,by+span*.42,0,bx-span*.84,by+span*.15,0);
+        vertices.push(bx,by,0,bx+span,by+span*.42,0,bx+span*.84,by+span*.15,0);
+      }
+      const geometry=new THREE.BufferGeometry();
+      geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+      const mesh=new THREE.Mesh(geometry,birdMaterial);
+      mesh.renderOrder=-4;mesh.frustumCulled=false;scene.add(mesh);
+      flocks.push({mesh,offset,phase});
+    }
+    addFlock(new THREE.Vector3(-1040,470,-1680),29,.4);
+    addFlock(new THREE.Vector3(930,560,-1760),25,2.1);
+    addFlock(new THREE.Vector3(-790,810,-2360),33,4.3);
+    addFlock(new THREE.Vector3(730,900,-2420),27,5.4);
     const water = new THREE.Mesh(new THREE.PlaneGeometry(12000,12000),new THREE.ShaderMaterial({
       uniforms:uniform, vertexShader,
       fragmentShader:common+`
@@ -154,8 +235,8 @@
     }));
     water.rotation.x = -Math.PI/2;
     scene.add(water);
-    scene.fog = new THREE.FogExp2(level.fog,index===1 ? .00113 : .00083);
-    const fill = new THREE.HemisphereLight(level.ambient,0xd39885,index===2 ? .98 : 1.28);
+    scene.fog = new THREE.FogExp2(level.fog,crisisSunset ? .00102 : index===1 ? .00113 : index===2 ? .00088 : .00083);
+    const fill = new THREE.HemisphereLight(level.ambient,index===2?0x8b6ca7:0xd39885,crisisSunset ? 1.42 : index===2 ? .98 : 1.28);
     const light = new THREE.DirectionalLight(level.light,2.14);
     light.castShadow = true;
     light.shadow.mapSize.set(2048,2048);
@@ -163,18 +244,26 @@
     light.shadow.camera.updateProjectionMatrix();
     light.shadow.normalBias = .025;
     light.shadow.bias = -.00035;
-    scene.add(fill,light,light.target);
+    const rimLight = new THREE.DirectionalLight(crisisSunset?0xffa55f:index===2?0x8edfff:0xffc07a,crisisSunset?1.3:index===1?.68:index===2?.42:.36);
+    scene.add(fill,light,light.target,rimLight,rimLight.target);
     return (clock,camera,plane) => {
       time.value = clock;
       dome.position.copy(camera.position);
+      ridgeGroup.position.set(camera.position.x,camera.position.y-120,camera.position.z);
       halo.position.copy(camera.position).addScaledVector(sunDir,4280);
-      clouds.forEach(({puff,offset}) => {
-        puff.position.copy(camera.position).add(offset);
-        puff.position.x += clock*2;
+      cloudGroup.position.copy(camera.position);
+      cloudGroup.position.x += clock*1.2;
+      flocks.forEach(({mesh,offset,phase})=>{
+        mesh.position.copy(camera.position).add(offset);
+        mesh.position.x += Math.sin(clock*.24+phase)*32+clock*.5;
+        mesh.position.y += Math.sin(clock*.38+phase)*9;
+        mesh.quaternion.copy(camera.quaternion);
       });
       light.target.position.copy(plane.position);
       light.position.copy(plane.position).addScaledVector(sunDir,58);
       light.position.y+=52;
+      rimLight.target.position.copy(plane.position);
+      rimLight.position.copy(plane.position).add(new THREE.Vector3(-sunDir.x*49,24,-sunDir.z*43));
     };
   }
   Mail.skyWorld = skyWorld;

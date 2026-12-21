@@ -5,7 +5,7 @@
     const ratio = clamp((value-low)/(high-low),0,1);
     return ratio*ratio*(3-2*ratio);
   }
-  function buildTerrain(scene, level, index, seed, preview=false) {
+  function buildTerrain(scene, level, index, seed, preview=false, shot=null) {
     const rng = random(seed + index*91);
     const spinningCoins=[];
     const previewAnimators=[];
@@ -104,6 +104,7 @@
     const shapes = {
       pine:new THREE.ConeGeometry(1,1,6),
       box:new THREE.BoxGeometry(1,1,1),
+      ball:new THREE.SphereGeometry(1,8,6),
       stone:new THREE.DodecahedronGeometry(1,0),
       roof:new THREE.ConeGeometry(1,1,4),
       tower:new THREE.CylinderGeometry(.76,1,1,12),
@@ -614,9 +615,155 @@
           addTorch(tx, ty, td, .9);
         }
       }
+      // Instanced brick/? block rows and coin arcs fill the open upper sky around the route.
+      const blockDummy=new THREE.Object3D();
+      const brickMatrices=[],questionMatrices=[];
+      function pushBlock(list,x,y,distance,size,height=size,turn=0){
+        blockDummy.position.set(x,y,-distance);
+        blockDummy.scale.set(size,height,size);
+        blockDummy.rotation.set(0,turn,0);
+        blockDummy.updateMatrix();
+        list.push(blockDummy.matrix.clone());
+      }
+      for(let gateIndex=0;gateIndex<Math.min(5,level.gates.length);gateIndex++){
+        const gate=level.gates[gateIndex];
+        for(const [rowIndex,rowEast] of [[0,gate.east-96],[1,gate.east-24],[2,gate.east+18]]){
+          const rowAlt=gate.alt+48+(gateIndex%2)*6;
+          const rowDistance=gate.distance+48+rowIndex*12;
+          for(let block=0;block<4;block++){
+            const list=(block+rowIndex+gateIndex)%3===1?questionMatrices:brickMatrices;
+            pushBlock(list,rowEast+(block-1.5)*9.4,rowAlt+Math.sin(block*.9+gateIndex)*1.4,rowDistance,8.3,8.3,0);
+          }
+        }
+        if(gateIndex<4){
+          const highDistance=gate.distance+94;
+          for(let block=0;block<3;block++){
+            const list=block===1?questionMatrices:brickMatrices;
+            pushBlock(list,gate.east-38+(block-1)*9.4,gate.alt+64+(gateIndex%2)*5,highDistance,8.2,8.2,0);
+          }
+        }
+        for(const side of [-1,1]){
+          const arcCenter=gate.east+(side<0?-78:16);
+          for(let coin=0;coin<8;coin++){
+            const ratio=coin/7;
+            addCoin(arcCenter+side*Math.sin(ratio*Math.PI)*13,gate.alt+31+Math.sin(ratio*Math.PI)*21,gate.distance+30+ratio*46,.62);
+          }
+        }
+      }
+      // Ground-level block clusters repeat the classic brick/? silhouette across the banks.
+      for(let cluster=0;cluster<125;cluster++){
+        const distance=rng()*3280-50;
+        const side=rng()<.5?-1:1;
+        const east=center(distance)+side*(76+rng()*190);
+        const alt=height(east,distance);
+        if(alt<1.5||alt>165) continue;
+        const size=5.1+rng()*2.8;
+        for(let block=0;block<4;block++){
+          const list=block===2&&rng()<.55?questionMatrices:brickMatrices;
+          pushBlock(list,east+(block-1.5)*size*1.04+(rng()-.5)*1.4,alt+size*.5+(block%2?size*.9:0),distance+(rng()-.5)*4,size,size,0);
+        }
+      }
+      if(brickMatrices.length){
+        const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),brickMat,brickMatrices.length);
+        brickMatrices.forEach((matrix,index)=>mesh.setMatrixAt(index,matrix));
+        mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=false;scene.add(mesh);
+      }
+      if(questionMatrices.length){
+        const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),questionMat,questionMatrices.length);
+        questionMatrices.forEach((matrix,index)=>mesh.setMatrixAt(index,matrix));
+        mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=false;scene.add(mesh);
+      }
       height.update = clock => animators.forEach(animate => animate(clock));
     }
     platformProps();
+    function scatterDenseGround() {
+      function sampleBank(minOffset=62,maxOffset=420) {
+        for(let attempt=0;attempt<9;attempt++){
+          const distance=rng()*3560-80;
+          const side=rng()<.5?-1:1;
+          const spread=minOffset+Math.pow(rng(),1.22)*(maxOffset-minOffset);
+          const east=center(distance)+side*spread+(rng()-.5)*34;
+          const alt=height(east,distance);
+          const runway=abs(east)<98&&distance>level.strip-105&&distance<level.strip+525;
+          if(alt>1.6&&alt<242&&!runway) return {east,distance,alt,side};
+        }
+        return null;
+      }
+      const treeGreens=index===2
+        ? ['#1c7054','#2c9a65','#77cf68']
+        : index===1
+          ? ['#197b3a','#37aa4b','#8bd44f']
+          : ['#0f7b2e','#20a33b','#72dc46'];
+      // Thousands of instanced voxel trees with trunks and three saturated green cube tiers.
+      for(let count=0;count<4200;count++){
+        const place=sampleBank(62,335);if(!place) continue;
+        const scale=.62+rng()*1.02,turn=rng()*.65;
+        const trunkHeight=5.4*scale+rng()*2.8;
+        put('box','#78431f',place.east,place.alt+trunkHeight*.5,place.distance,1.55*scale,trunkHeight,1.55*scale,turn);
+        put('box',treeGreens[0],place.east,place.alt+trunkHeight+1.15*scale,place.distance,5.4*scale,2.5*scale,5.4*scale,turn+.16);
+        put('box',treeGreens[1],place.east+(rng()-.5)*.9,place.alt+trunkHeight+3.15*scale,place.distance,3.9*scale,2.35*scale,3.9*scale,turn-.24);
+        put('box',treeGreens[2],place.east+(rng()-.5)*.7,place.alt+trunkHeight+4.9*scale,place.distance,2.35*scale,2.05*scale,2.35*scale,turn+.42);
+      }
+      // Voxel flower dots, mushrooms, fences and pipes blanket both banks.
+      const flowerTints=['#ffe94a','#ff5868','#fff9e6','#ff9ce6','#6de8ff'];
+      for(let count=0;count<3000;count++){
+        const place=sampleBank(52,280);if(!place) continue;
+        const size=1.6+rng()*1.8;
+        put('box',flowerTints[floor(rng()*flowerTints.length)],place.east,place.alt+size*.42,place.distance,size,size*.82,size,rng()*.7);
+      }
+      const capTints=index===2?['#e95d91','#b978ff','#ffd166']:index===1?['#e95a43','#ffb84a','#ffdb6e']:['#e93141','#ff5362','#ffbf3d'];
+      for(let count=0;count<950;count++){
+        const place=sampleBank(54,255);if(!place) continue;
+        const scale=.72+rng()*1.05;
+        put('box','#fff4de',place.east,place.alt+1.35*scale,place.distance,1.35*scale,2.7*scale,1.35*scale,rng()*.5);
+        put('ball',capTints[floor(rng()*capTints.length)],place.east,place.alt+3.6*scale,place.distance,2.95*scale,1.55*scale,2.95*scale,rng()*.5);
+      }
+      for(let count=0;count<180;count++){
+        const place=sampleBank(66,270);if(!place) continue;
+        const across=rng()<.5,spacing=1.9,posts=4;
+        for(let post=0;post<posts;post++){
+          const east=place.east+(across?post*spacing:0),distance=place.distance+(across?0:post*spacing);
+          const ground=height(east,distance);if(ground<1.2) continue;
+          put('box','#f8e4ad',east,ground+1.75,distance,.58,3.5,.58);
+        }
+        if(across) put('box','#f4d58d',place.east+spacing*1.5,place.alt+2.35,place.distance,spacing*3.4,.42,.55);
+        else put('box','#f4d58d',place.east,place.alt+2.35,place.distance+spacing*1.5,.55,.42,spacing*3.4);
+      }
+      for(let count=0;count<120;count++){
+        const place=sampleBank(60,245);if(!place) continue;
+        const scale=.72+rng()*.8,pipeHeight=12+scale*10,pipeWidth=4.6+scale*2.1;
+        put('tube','#1db849',place.east,place.alt+pipeHeight*.5,place.distance,pipeWidth,pipeHeight,pipeWidth);
+        put('tube','#61e36e',place.east,place.alt+pipeHeight+.9,place.distance,pipeWidth*1.3,2.3,pipeWidth*1.3);
+      }
+      // Goombas, Koopas and compact village houses keep the lower frame busy everywhere.
+      for(let count=0;count<180;count++){
+        const place=sampleBank(48,175);if(!place) continue;
+        const scale=1.15+rng()*.95,turn=rng()*.6;
+        put('ball','#9b5725',place.east,place.alt+2.25*scale,place.distance,2.15*scale,1.9*scale,2.1*scale,turn);
+        put('ball','#f2c693',place.east,place.alt+2.15*scale,place.distance-1.25*scale,1.35*scale,1.02*scale,.72*scale,turn);
+        for(const side of [-1,1]) put('box','#4b2618',place.east+side*1.05*scale,place.alt+.52*scale,place.distance-.1*scale,1.28*scale,1.02*scale,1.55*scale,turn);
+      }
+      for(let count=0;count<130;count++){
+        const place=sampleBank(48,185);if(!place) continue;
+        const scale=1.05+rng()*.9,turn=rng()*.5;
+        put('ball','#25b657',place.east,place.alt+2.35*scale,place.distance,2.35*scale,1.9*scale,2.65*scale,turn);
+        put('ball','#f8e6ad',place.east,place.alt+1.65*scale,place.distance-1.35*scale,1.45*scale,.72*scale,1.3*scale,turn);
+        put('ball','#f4d33b',place.east,place.alt+4.15*scale,place.distance-1.25*scale,1.28*scale,1.2*scale,1.25*scale,turn);
+        for(const side of [-1,1]) put('box','#d99b24',place.east+side*1.05*scale,place.alt+.48*scale,place.distance-.15*scale,1.2*scale,.95*scale,1.5*scale,turn);
+      }
+      const wallTints=['#fff0c8','#ffe2ae','#f8d6c0','#e9f0dc'];
+      const roofTints=index===2?['#8d3d9b','#bd3f72','#563a88']:index===1?['#d95d34','#b83f35','#e58b3c']:['#d7432d','#b52f37','#ea6a35'];
+      for(let count=0;count<150;count++){
+        const place=sampleBank(82,310);if(!place) continue;
+        const scale=.56+rng()*.8,wallWidth=10*scale,wallHeight=8*scale,wallDepth=7.6*scale,roofHeight=4.6*scale;
+        put('box',wallTints[floor(rng()*wallTints.length)],place.east,place.alt+wallHeight*.5,place.distance,wallWidth,wallHeight,wallDepth);
+        put('roof',roofTints[floor(rng()*roofTints.length)],place.east,place.alt+wallHeight+roofHeight*.35,place.distance,wallWidth*1.08,roofHeight,wallDepth*1.12,Math.PI/4);
+        put('box','#ffbf45',place.east-wallWidth*.27,place.alt+wallHeight*.62,place.distance-wallDepth*.51,1.8*scale,1.8*scale,.25,0);
+        put('box','#ffbf45',place.east+wallWidth*.27,place.alt+wallHeight*.62,place.distance-wallDepth*.51,1.8*scale,1.8*scale,.25,0);
+        put('box','#69351f',place.east,place.alt+wallHeight*.27,place.distance-wallDepth*.51,1.9*scale,3.5*scale,.32,0);
+      }
+    }
+    scatterDenseGround();
     for (const [side,position] of [[1,353],[-1,907],[1,1460],[-1,2130],[1,2600]]) {
       let east = center(position);
       while (height(east,position)<10 && abs(east)<430) east+=side*3;
@@ -743,6 +890,9 @@
         mesh.setMatrixAt(idx,matrix);
         mesh.setColorAt(idx,tint);
       });
+      mesh.instanceMatrix.needsUpdate = true;
+      if(mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.frustumCulled = false;
       scene.add(mesh);
     }
     const previousUpdate=height.update;

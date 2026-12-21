@@ -1,5 +1,5 @@
 (() => {
-  const {levels,skyWorld,buildTerrain,planeModel,course,slipstream,clamp}=Mail;
+  const {levels,skyWorld,buildTerrain,planeModel,course,slipstream,clamp,random}=Mail;
   const canvas=document.getElementById('world');
   let renderer;
   try {
@@ -27,7 +27,7 @@
   const requestedShot=query.get('shot');
   const shot=['cover','title','play','plane','rings','landing','cockpit','crisis','level1','level2','level3'].includes(requestedShot) ? requestedShot : null;
   const state={
-    mode:shot==='title'||shot==='cover'?'title':shot?'play':'title',shot,
+    mode:shot==='title'?'title':shot?'play':'title',shot,
     level:shot==='level3'||shot==='landing'?2:shot==='level2'||shot==='rings'?1:0,
     score:shot?220:0,next:shot==='rings'?1:0,streak:shot?2:0,
     position:new THREE.Vector3(0,shot==='landing'?15:shot==='rings'?69:shot?94:82,shot==='landing'?-2715:shot==='rings'?-385:shot==='level2'?-500:shot==='level3'?-735:shot==='play'?-190:72),
@@ -46,23 +46,28 @@
     const preview=['cover','title','play','plane','rings','landing','cockpit','crisis','level1','level2','level3'].includes(state.shot);
     const visualIndex=index;
     const palette=levels[visualIndex];
-    scene.background=new THREE.Color(palette.sky[0]);
-    renderer.setClearColor(new THREE.Color(palette.sky[0]),1);
-    const terrainLevel=preview ? {...palette,path:current.path,gates:current.gates,strip:current.strip} : current;
-    terrain=buildTerrain(scene,terrainLevel,visualIndex,seed,preview);
+    const sunset=state.shot==='crisis'||state.shot==='cover';
+    const mood= sunset ? {...palette,
+      sky:['#355bcc','#9359d4','#ff8497','#ff9f58'],
+      fog:'#ed8b74',light:'#ffb16a',ambient:'#ffd8c7',water:['#362d80','#ee8896'],sun:[0.37,0.125,-1]
+    } : palette;
+    scene.background=new THREE.Color(mood.sky[0]);
+    renderer.setClearColor(new THREE.Color(mood.sky[0]),1);
+    const terrainLevel=preview ? {...mood,path:current.path,gates:current.gates,strip:current.strip} : current;
+    terrain=buildTerrain(scene,terrainLevel,visualIndex,seed,preview,state.shot);
     state.terrain=terrain;
-    updateSky=skyWorld(scene,palette,visualIndex,seed);
+    updateSky=skyWorld(scene,mood,visualIndex,seed,state.shot);
     plane=planeModel(scene);
     gateUpdate=course(scene,current);
     streaks=slipstream(camera,seed+99);
-    const trailCount=84;
+    const trailCount=132;
     const trailGeometry=new THREE.BufferGeometry();
     const trailPositions=new Float32Array(trailCount*3);
     const trailColors=new Float32Array(trailCount*3);
     trailGeometry.setAttribute('position',new THREE.BufferAttribute(trailPositions,3));
     trailGeometry.setAttribute('color',new THREE.BufferAttribute(trailColors,3));
     trailPoints=new THREE.Points(trailGeometry,new THREE.PointsMaterial({
-      size:.72,vertexColors:true,transparent:true,opacity:.9,depthWrite:false,blending:THREE.AdditiveBlending,sizeAttenuation:true,fog:false
+      size:.34,vertexColors:true,transparent:true,opacity:.62,depthWrite:false,blending:THREE.NormalBlending,sizeAttenuation:true,fog:false
     }));
     trailPoints.frustumCulled=false;
     trailPoints.visible=false;
@@ -74,33 +79,37 @@
   else state.distance=-state.position.z;
   const target=new THREE.Vector3();
   const look=new THREE.Vector3();
+  const trailRandom=random(seed+303);
   let last=performance.now(),paused=false;
   const heldKeys=new Set();
   function refreshShot() {
     if (!state.shot) return;
     const current=levels[state.level];
-    if (state.shot==='title'||state.shot==='cover') {
-      state.position.set(state.shot==='cover'?14:0,state.shot==='cover'?105:84,state.shot==='cover'?-135:160);
+    if (state.shot==='title') {
+      state.position.set(0,84,160);
       state.speed=28;
-      state.heading=.06+Math.sin(state.clock*.07)*(state.shot==='cover'?.02:.1);
+      state.heading=.06+Math.sin(state.clock*.07)*.1;
       state.pitch=.03;
-      state.bank=state.shot==='cover'?.08+Math.sin(state.clock*.28)*.025:Math.sin(state.clock*.28)*.16;
+      state.bank=Math.sin(state.clock*.28)*.16;
       state.gear=1;
-      if(state.shot==='cover'){
-        state.score=420;state.next=2;state.streak=3;state.fuel=12;state.hull=68;state.speed=56;state.throttle=.54;state.controls.throttle=.54;
-        state.choice={type:'fuel',remaining:7.6-(state.clock%8)};
-        state.time=88.4;state.stormTime=4;state.wind=18;
-      }
+    } else if (state.shot==='cover') {
+      const gate=current.gates[2];
+      state.position.set(gate.east-18,gate.alt+4,-gate.distance+110);
+      state.speed=56;state.next=2;state.heading=.02+Math.sin(state.clock*.12)*.012;state.pitch=.018;
+      state.bank=-.43+Math.sin(state.clock*.28)*.045;state.gear=0;state.throttle=.54;state.controls.throttle=.54;
+      state.score=420;state.streak=3;state.fuel=12;state.hull=68;
+      state.choice={type:'fuel',remaining:7.6-(state.clock%8)};
+      state.time=88.4;state.stormTime=4;state.wind=18;
     } else if (state.shot==='plane') {
       const gate=current.gates[0];
-      state.position.set(gate.east+7+Math.sin(state.clock*.12)*1.4,gate.alt+5+Math.sin(state.clock*.42)*.8,-175);
-      state.next=0;state.heading=.055;state.bank=.07;state.pitch=.012;state.speed=59;state.throttle=.78;state.controls.throttle=.78;state.gear=1;
+      state.position.set(gate.east-3+Math.sin(state.clock*.12)*1.4,gate.alt+5+Math.sin(state.clock*.42)*.8,-gate.distance+118);
+      state.next=0;state.heading=.025;state.bank=-.3+Math.sin(state.clock*.3)*.035;state.pitch=.012;state.speed=59;state.throttle=.78;state.controls.throttle=.78;state.gear=1;
     } else if (state.shot==='play'||state.shot==='level1') {
       const gate=current.gates[0];
-      state.position.set(gate.east+7+Math.sin(state.clock*.12)*3,gate.alt+5+Math.sin(state.clock*.42)*2,-170);
+      state.position.set(gate.east-15+Math.sin(state.clock*.12)*1.5,gate.alt+5+Math.sin(state.clock*.42)*1.2,-gate.distance+112);
       state.next=0;
-      state.heading=.055+Math.sin(state.clock*.16)*.018;
-      state.bank=.105+Math.sin(state.clock*.38)*.035;
+      state.heading=.025+Math.sin(state.clock*.16)*.012;
+      state.bank=-.34+Math.sin(state.clock*.38)*.035;
       state.pitch=.012;
       state.speed=59;
       state.throttle=.78;
@@ -108,10 +117,10 @@
       state.gear=0;
     } else if (state.shot==='rings') {
       const gate=current.gates[1];
-      state.position.set(gate.east+7+Math.sin(state.clock*.17)*3,gate.alt+4+Math.sin(state.clock*.38)*2,-315);
+      state.position.set(gate.east-14+Math.sin(state.clock*.17)*1.5,gate.alt+4+Math.sin(state.clock*.38)*1.2,-gate.distance+108);
       state.next=1;
-      state.heading=.13+Math.sin(state.clock*.12)*.018;
-      state.bank=-.34+Math.sin(state.clock*.48)*.045;
+      state.heading=.03+Math.sin(state.clock*.12)*.014;
+      state.bank=-.38+Math.sin(state.clock*.48)*.045;
       state.pitch=.018;
       state.speed=64;
       state.throttle=.84;
@@ -130,10 +139,10 @@
       state.courseDone=true;
     } else if (state.shot==='cockpit') {
       const gate=current.gates[0];
-      state.position.set(gate.east+5+Math.sin(state.clock*.12)*2,gate.alt+7+Math.sin(state.clock*.32)*1.5,-170);
+      state.position.set(gate.east-2+Math.sin(state.clock*.12)*.8,gate.alt+4+Math.sin(state.clock*.32)*.8,-gate.distance+105);
       state.next=0;
-      state.heading=.055+Math.sin(state.clock*.16)*.018;
-      state.bank=.08+Math.sin(state.clock*.38)*.025;
+      state.heading=.018+Math.sin(state.clock*.16)*.008;
+      state.bank=.06+Math.sin(state.clock*.38)*.02;
       state.pitch=.012;
       state.speed=59;
       state.throttle=.78;
@@ -141,16 +150,16 @@
       state.gear=0;
     } else if (state.shot==='level3') {
       const gate=current.gates[2];
-      state.position.set(gate.east+8,gate.alt+12,-gate.distance+85);
-      state.next=2;state.heading=.05;state.bank=.08;state.pitch=.01;state.speed=59;state.throttle=.78;state.controls.throttle=.78;
+      state.position.set(gate.east-18,gate.alt+5,-gate.distance+108);
+      state.next=2;state.heading=.025;state.bank=-.37;state.pitch=.012;state.speed=59;state.throttle=.78;state.controls.throttle=.78;
     } else if (state.shot==='level2') {
       const gate=current.gates[1];
-      state.position.set(gate.east+7,gate.alt+6,-gate.distance+95);
-      state.next=1;state.heading=.08;state.bank=.08;state.pitch=.012;state.speed=61;state.throttle=.8;state.controls.throttle=.8;
+      state.position.set(gate.east-17,gate.alt+4,-gate.distance+104);
+      state.next=1;state.heading=.025;state.bank=-.36;state.pitch=.012;state.speed=61;state.throttle=.8;state.controls.throttle=.8;
     } else if (state.shot==='crisis') {
-      const gate=current.gates[1];
-      state.position.set(gate.east+7,gate.alt+5,-gate.distance+62);
-      state.next=2;state.score=420;state.streak=3;state.heading=.13;state.bank=-.4;state.pitch=.018;state.speed=58;state.throttle=.52;state.controls.throttle=.52;state.fuel=12;state.hull=68;
+      const gate=current.gates[2];
+      state.position.set(gate.east-18,gate.alt+4,-gate.distance+112);
+      state.next=2;state.score=420;state.streak=3;state.heading=.02;state.bank=-.42;state.pitch=.018;state.speed=58;state.throttle=.52;state.controls.throttle=.52;state.fuel=12;state.hull=68;
       state.choice={type:'fuel',remaining:8-(state.clock%8)};state.stormTime=5;state.wind=18;
     }
     const demoPlay=state.shot&&!['title','cover','landing'].includes(state.shot);
@@ -164,38 +173,43 @@
   }
   function follow(dt) {
     const forward=new THREE.Vector3(Math.sin(state.heading),state.pitch*.45,-Math.cos(state.heading));
+    const flatForward=new THREE.Vector3(Math.sin(state.heading),0,-Math.cos(state.heading));
+    const right=new THREE.Vector3(Math.cos(state.heading),0,Math.sin(state.heading));
     const isCockpit=state.cameraMode==='cockpit';
+    const inAction=state.shot==='level1'||state.shot==='level2'||state.shot==='level3'||state.shot==='play'||state.shot==='rings'||state.shot==='crisis';
     cockpit.visible=false;
     plane.root.visible=!isCockpit;
     if (state.shot==='cover' && !isCockpit) {
-      const right=new THREE.Vector3(Math.cos(state.heading),0,Math.sin(state.heading));
-      camera.position.copy(state.position).addScaledVector(forward,22.5).addScaledVector(right,7.4);
-      camera.position.y+=8.4;
-      const viewDirection=state.position.clone().add(new THREE.Vector3(0,1.5,0)).sub(camera.position).normalize();
-      const cameraRight=new THREE.Vector3().crossVectors(viewDirection,new THREE.Vector3(0,1,0)).normalize();
-      look.copy(state.position).add(new THREE.Vector3(0,1.25,0)).addScaledVector(cameraRight,-5.2);
+      camera.position.copy(state.position).addScaledVector(flatForward,-15.8).addScaledVector(right,4.3);
+      camera.position.y+=4.0;
+      look.copy(state.position).add(new THREE.Vector3(0,-2.2,0)).addScaledVector(flatForward,34).addScaledVector(right,2.0);
     } else if (isCockpit) {
       camera.position.copy(state.position).add(new THREE.Vector3(0,3.05,0)).addScaledVector(forward,1.35);
       const direction=new THREE.Vector3(Math.sin(state.heading),state.pitch*.45,-Math.cos(state.heading));
       look.copy(camera.position).addScaledVector(direction,60);
     } else {
-      const closeShot=state.shot==='plane'?14.8:state.shot==='level1'||state.shot==='level2'||state.shot==='level3'||state.shot==='play'?17.2:state.shot==='crisis'?19:state.shot?24:20;
-      const closeHeight=state.shot==='plane'?7.5:state.shot==='level1'||state.shot==='level2'||state.shot==='level3'||state.shot==='play'?12.2:state.shot==='crisis'?8.5:state.shot?10.5:12.5;
-      const lookAhead=state.shot==='plane'?3.5:state.shot==='level1'||state.shot==='level2'||state.shot==='level3'||state.shot==='play'?12:state.shot==='crisis'?28:state.shot?38:19;
-      const behind=new THREE.Vector3(-forward.x*closeShot,-forward.y*closeShot+closeHeight,-forward.z*closeShot);
-      target.copy(state.position).add(behind);
+      const isTitle=state.mode==='title';
+      const closeShot=state.shot==='plane'?12.4:inAction?14.5:isTitle?18.8:state.shot==='landing'?24:20;
+      const closeHeight=state.shot==='plane'?3.8:inAction?4.2:isTitle?6.4:state.shot==='landing'?9.5:10;
+      const sideOffset=state.shot==='plane'?2.2:inAction?4.2:isTitle?-2.6:0;
+      const lookAhead=state.shot==='plane'?6.5:inAction?28:isTitle?22:state.shot==='landing'?42:20;
+      const lookSide=state.shot==='plane'?-1.2:inAction?.5:isTitle?-1.0:0;
+      target.copy(state.position).addScaledVector(flatForward,-closeShot).addScaledVector(right,sideOffset);
+      target.y+=closeHeight+(inAction?1.1:0);
       if (state.shot) camera.position.copy(target);
       else camera.position.lerp(target,1-Math.exp(-dt*4.2));
       const horizon=new THREE.Vector3(Math.sin(state.heading),state.pitch*.18,-Math.cos(state.heading));
-      look.copy(state.position).add(new THREE.Vector3(0,state.shot==='plane'?.5:state.shot==='level1'||state.shot==='level2'||state.shot==='level3'||state.shot==='play'?1.2:state.shot?2.1:1.2,0)).addScaledVector(horizon,lookAhead);
+      const lookHeight=state.shot==='plane'?.8:inAction?-3.2:isTitle?1.8:1.4;
+      look.copy(state.position).add(new THREE.Vector3(0,lookHeight,0)).addScaledVector(horizon,lookAhead).addScaledVector(right,lookSide);
     }
     camera.lookAt(look);
-    camera.rotation.z += -state.bank*.27;
-    const targetFov=state.shot==='plane'?50:state.shot==='cover'?54:58+state.speed*.07+(state.boost?12:0)+(state.brake?-2:0);
+    camera.rotation.z += -state.bank*.22;
+    const targetFov=state.shot==='plane'?49:state.shot==='cover'?54:58+state.speed*.07+(state.boost?12:0)+(state.brake?-2:0);
     camera.fov += (targetFov-camera.fov)*(1-Math.exp(-dt*3));
     camera.updateProjectionMatrix();
     plane.root.position.copy(state.position);
-    plane.root.rotation.set(state.pitch,state.heading,state.bank*.72,'YXZ');
+    plane.root.scale.setScalar(isCockpit?1:state.shot==='landing'?1.05:1.14);
+    plane.root.rotation.set(state.pitch,state.heading,state.bank*.9,'YXZ');
     plane.animate(state.clock,state.speed,state.gear);
     const ground=terrain(state.position.x,-state.position.z);
     if (!isCockpit) camera.position.y=Math.max(camera.position.y,ground+9);
@@ -240,7 +254,7 @@
   }
   function updateTrail(dt) {
     if(!trailPoints) return;
-    const active=state.shot==='crisis'||state.shot==='cover'||state.hull<75||state.fuel<20;
+    const active=state.mode==='play'||state.shot==='cover';
     trailPoints.visible=active;
     if(!active) return;
     const positions=trailPoints.geometry.attributes.position.array;
@@ -249,17 +263,17 @@
     trailData.forEach((particle,index)=>{
       particle.age+=dt;
       if(particle.age>=particle.life){
-        particle.life=.35+Math.random()*.55;particle.age=0;
-        const side=(Math.random()-.5)*1.5,up=.15+Math.random()*1.1,back=2.5+Math.random()*3.4;
+        particle.life=.2+trailRandom()*.3;particle.age=0;
+        const side=(trailRandom()-.5)*.7,up=.1+trailRandom()*.5,back=2.7+trailRandom()*1.8;
         particle.pos.set(state.position.x+rightX*side,state.position.y+up,state.position.z+back);
-        particle.vel.set((Math.random()-.5)*3.8+(state.shot==='cover'?18:0),1.5+Math.random()*2.2,6+Math.random()*8);
+        particle.vel.set((trailRandom()-.5)*1.8+(state.shot==='cover'?18:0),.6+trailRandom()*1.1,4+trailRandom()*5);
       }
       particle.pos.addScaledVector(particle.vel,dt);
       const ratio=clamp(particle.age/particle.life,0,1);
       const i=index*3;
       positions[i]=particle.pos.x;positions[i+1]=particle.pos.y;positions[i+2]=particle.pos.z;
-      if(ratio<.36){colors[i]=1;colors[i+1]=.18+ratio*.9;colors[i+2]=.04;}
-      else if(ratio<.62){colors[i]=.95;colors[i+1]=.42;colors[i+2]=.08;}
+      if(ratio<.2){colors[i]=1;colors[i+1]=.24+ratio;colors[i+2]=.06;}
+      else if(ratio<.4){colors[i]=.82;colors[i+1]=.34;colors[i+2]=.12;}
       else {colors[i]=.32;colors[i+1]=.36;colors[i+2]=.44;}
     });
     trailPoints.geometry.attributes.position.needsUpdate=true;

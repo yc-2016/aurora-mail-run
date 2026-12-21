@@ -148,19 +148,31 @@
     partBox(propeller, redDark, 0, 0, .2, .92, .92, .22, true, .1);
     partBall(propeller, yellow, 0, 0, -.28, .42, .42, .3, 8, true, .08);
 
+    // Layered engine flame so speed and crisis shots read clearly from the chase camera.
+    const flames = new THREE.Group();
+    flames.position.set(0, .02, 2.95);
+    root.add(flames);
+    const flameOuter = basic('#ff5b1f', { transparent: true, opacity: .42, blending: THREE.AdditiveBlending, depthWrite: false });
+    const flameMid = basic('#ffae2e', { transparent: true, opacity: .78, blending: THREE.AdditiveBlending, depthWrite: false });
+    const flameCore = basic('#fff3a1', { transparent: true, opacity: .96, blending: THREE.AdditiveBlending, depthWrite: false });
+    partBall(flames, flameOuter, 0, 0, .9, 1.05, .74, 2.25, 8, false);
+    partBall(flames, flameMid, 0, 0, .35, .74, .52, 1.62, 8, false);
+    partBall(flames, flameCore, 0, 0, -.06, .43, .33, .96, 8, false);
+
     // Proportionate open-cockpit pilot, seated inside the round cockpit, facing -Z.
     const pilot = new THREE.Group();
     const pilotSeatY = .42;
-    pilot.scale.setScalar(.46);
+    pilot.scale.setScalar(.54);
     pilot.position.set(0, pilotSeatY, -.56);
     root.add(pilot);
     partBox(pilot, blue, 0, 2.06, 0, 2.08, 1.55, 1.18, true, .14);
     partBox(pilot, red, 0, 2.72, 0, 2.48, .52, 1.32, true, .14);
     partBox(pilot, blue, 0, 2.12, -.64, 1.18, 1.0, .16, true, .08);
+    partBox(pilot, blue, 0, 2.12, .7, 1.52, 1.26, .15, true, .08);
     for (const side of [-1, 1]) {
-      partBox(pilot, blue, side * .56, 2.3, .61, .34, 1.12, .16, true, .08);
+      partBox(pilot, blue, side * .72, 2.42, .68, .3, 1.18, .15, true, .07);
       partBall(pilot, yellow, side * .34, 2.44, -.76, .16, .16, .1, 8, true, .06);
-      partBall(pilot, yellow, side * .56, 2.76, .73, .16, .16, .1, 8, true, .06);
+      partBall(pilot, yellow, side * .72, 2.8, .77, .17, .17, .1, 8, false);
     }
 
     // Chibi head: 1.44 wide vs 3.56 fuselage body (~40%).
@@ -221,6 +233,9 @@
 
     function animate(clock, speed, extension) {
       propeller.rotation.z = clock * (24 + speed * .22);
+      const flicker = .88 + Math.sin(clock * 29) * .12 + Math.sin(clock * 17 + 1.7) * .06;
+      flames.scale.set(.82 + speed * .004, .86 + Math.sin(clock * 26) * .07, (1 + speed * .006) * flicker);
+      flames.visible = speed > 7;
       pilot.position.y = pilotSeatY + Math.sin(clock * 2.2) * .025;
       waveArm.rotation.z = -.52 + Math.sin(clock * 7.4) * .34;
       waveArm.rotation.x = .08 + Math.sin(clock * 5.3) * .1;
