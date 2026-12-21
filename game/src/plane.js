@@ -148,6 +148,20 @@
     partBox(propeller, redDark, 0, 0, .2, .92, .92, .22, true, .1);
     partBall(propeller, yellow, 0, 0, -.28, .42, .42, .3, 8, true, .08);
 
+    const damageTrail = new THREE.Group();
+    root.add(damageTrail);
+    const smokeMaterial = basic('#6d6572', { transparent:true, opacity:.84 });
+    for (let puff=0;puff<5;puff++) {
+      const cloud = new THREE.Mesh(new THREE.SphereGeometry(.55+puff*.11,8,6),smokeMaterial);
+      cloud.position.set(-1.05+(puff%2)*.32,.35+puff*.16,-3.9+puff*1.12);
+      damageTrail.add(cloud);
+    }
+    const fireMaterial = basic('#ff6b18', { transparent:true, opacity:.94, emissive:0xff3100 });
+    const fire = new THREE.Mesh(new THREE.SphereGeometry(.58,8,6),fireMaterial);
+    fire.position.set(-1.05,.18,-3.25);
+    damageTrail.add(fire);
+    damageTrail.visible=false;
+
     // Proportionate open-cockpit pilot, seated inside the round cockpit, facing -Z.
     const pilot = new THREE.Group();
     const pilotSeatY = .42;
@@ -219,8 +233,10 @@
       partBall(root, side < 0 ? redBright : srgbBasic('#54f7b0'), side * 5.72, .12, -.04, .16, .16, .16, 8, true, .06);
     }
 
-    function animate(clock, speed, extension) {
+    function animate(clock, speed, extension, damaged=false) {
       propeller.rotation.z = clock * (24 + speed * .22);
+      damageTrail.visible=damaged;
+      fire.scale.setScalar(.78+Math.sin(clock*17)*.18);
       pilot.position.y = pilotSeatY + Math.sin(clock * 2.2) * .025;
       waveArm.rotation.z = -.52 + Math.sin(clock * 7.4) * .34;
       waveArm.rotation.x = .08 + Math.sin(clock * 5.3) * .1;

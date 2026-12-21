@@ -57,6 +57,7 @@ h1 {
 }
 h1 span { text-shadow:0 .055em 0 #b84b18,0 .11em 0 #7f2f14,.04em .035em 0 #fff4a8,.07em .08em 0 #071d4f }
 h1 span { display:block; color:var(--gold); font-size:.937em; white-space:nowrap; margin-left:-.043em }
+.cover-controls { margin-top:.62em;color:var(--aqua);font:900 .82em/1.3 monospace;letter-spacing:.035em;text-shadow:0 2px 0 #0b327a }
 .chips { gap:.95em; color:white; font-size:1.01em; font-weight:900; letter-spacing:.11em; text-shadow:0 2px 0 #0b327a }
 .chips em { height:.38em; width:.38em; transform:rotate(45deg); background:var(--gold) }
 #routes { width:28em; margin:2em 0 1.14em; padding:1.26em 1.55em 1.1em; border-radius:1em }
@@ -132,11 +133,17 @@ body.silent #mute::after { position:absolute; left:1.64em; content:''; height:1.
 .check { display:flex;align-items:center;gap:.7em;margin-top:.85em;color:var(--dim);font-size:.88em;letter-spacing:.04em }
 .check i { display:grid;place-items:center;width:1.45em;height:1.45em;border:2px solid #e2f3ffa6;border-radius:4px;font-style:normal }
 .check.done { color:var(--aqua) }.check.done i { background:#74fff134;border-color:var(--aqua) }
-#choice { position:absolute;right:2.25%;top:33%;width:20em;padding:1.1em 1.2em;z-index:4 }
+#choice { position:absolute;right:2.25%;top:34%;width:20em;padding:1.1em 1.2em;z-index:4;pointer-events:auto;border-color:#ffd23f;box-shadow:0 4px 0 #824313,0 0 28px #ffb92370,inset 0 1px #ffffff55 }
+#choice::before { content:'';position:absolute;left:0;top:0;height:5px;width:var(--choice-progress,100%);background:#ffdc46;box-shadow:0 0 12px #ffd23f;transition:width .15s linear }
+#choice .choice-kicker { display:flex;justify-content:space-between;align-items:center }
+#choiceTime { color:#fff;font:900 1.3em monospace }
 #choice h2 { font-size:1.45em;color:var(--paper);margin:.55em 0 .2em }
 #choice p { color:var(--dim);font-size:.82em;line-height:1.4 }
 #choiceOptions button { display:block;width:100%;text-align:left;padding:.65em;margin:.45em 0;border-radius:8px;background:#0a2f75;border:2px solid #ffffff70;font-size:.76em;font-weight:800 }
 #choiceOptions button b { display:block;color:var(--gold);padding:.35em 0 0 2em;font-size:.82em }
+#choiceOptions button:first-child { background:#9f3030;border-color:#ff9d76 }
+#choiceOptions button:last-child { background:#11643e;border-color:#7bffc4 }
+#choiceOptions button kbd { margin-right:.4em }
 #choice small { color:var(--dim);font-size:.58em;letter-spacing:.07em }
 .level { color:var(--gold); gap:.7em; font-size:.81em; letter-spacing:.084em; font-weight:900 }
 .level svg { width:3.3em; height:1.24em }
@@ -179,7 +186,9 @@ body.silent #mute::after { position:absolute; left:1.64em; content:''; height:1.
 #sight::after { left:120% }
 #sight i { width:2px; height:.62em; background:#fffa; position:absolute; bottom:120%; left:40% }
 #warning,#feedback { position:absolute; left:50%; transform:translateX(-50%); font-weight:900; letter-spacing:.07em; text-align:center }
-#warning { bottom:16%; background:#912d23ed; padding:.7em 1.22em; border-radius:7px; font-size:.87em }
+#warning { position:absolute;left:50%;top:12.2%;transform:translateX(-50%);display:flex;justify-content:center;gap:.55em;max-width:70vw;z-index:8 }
+#warning span { background:#d5232df0;border:2px solid #fff2b5;color:#fff;padding:.62em .9em;border-radius:5px;font-size:.86em;letter-spacing:.07em;box-shadow:0 3px 0 #761b23 }
+#warning.danger span { animation:alarm .55s steps(2,end) infinite }
 #warning.landing { background:#06283be6; color:var(--aqua) }
 #warning.danger { background:#d5232df0;color:#fff;animation:alarm .55s steps(2,end) infinite }
 @keyframes alarm { 50% { opacity:.34 } }
@@ -230,3 +239,33 @@ h2 { font-size:2.54em; text-transform:uppercase; font-weight:1000; font-style:it
   #manual { left:1%; right:1%; bottom:1%; min-height:4em; font-size:1.12vw; gap:.3em; padding:.6em }
   .poster { top:42% }
 }
+
+/* Dense edge-to-edge flight deck */
+#flightStats { top:0; width:42em; text-align:center; background:#061a3de8; border-color:#5cd9e980; z-index:12 }
+#flightStats b { color:var(--gold); font-size:1.25em; letter-spacing:.12em }
+#scoreboard { top:1.6%; left:2.25%; }
+#timer { top:1.6%; right:2.25%; }
+#checklist { top:18%; left:2.25%; }
+#choice { top:39%; right:2.25%; }
+#minimap { width:18%; height:auto; aspect-ratio:230/170; right:2.25%; top:14%; padding:.22em; background:#1975b7; image-rendering:auto }
+#airframe { position:absolute; right:2.25%; top:30%; width:18%; padding:.65em; z-index:5; background:#061a3de8; border-color:#5cd9e980 }
+.panel-title { color:var(--gold); font-size:.7em; letter-spacing:.08em }
+.plane-diagram { height:6.2em; position:relative; margin:.25em 0; color:#f7f0c4 }
+.plane-diagram svg { display:block; width:8em; height:6em; margin:auto; overflow:visible }
+.plane-diagram .body { fill:#e83c42; stroke:#fff1ad; stroke-width:2 }
+.plane-diagram .wingline { stroke:#75fff1; stroke-width:2; fill:none }
+.part { position:absolute; font-size:.5em; color:#74fff1; z-index:2 }.part.engine{left:0;top:2.8em}.part.wing{right:0;top:2.2em}.part.tail{right:.4em;bottom:.4em}.part.gearpart{left:.2em;bottom:.4em;color:#ff7474}
+.air-values { display:grid; grid-template-columns:1fr 1fr; gap:.2em; font-size:.52em; color:var(--dim) }.air-values b,.air-fuel b { color:var(--gold); float:right }.air-fuel { margin-top:.45em; padding-top:.35em; border-top:1px solid #ffffff40; font-size:.54em; color:var(--dim) }
+.tape { position:absolute; top:18%; bottom:18%; width:4.3em; background:#061a3dcc; border:2px solid #74fff180; z-index:6; text-align:center; overflow:hidden; color:var(--paper) }.tape b { display:block; padding:.35em 0; color:var(--aqua); font-size:.64em; letter-spacing:.1em }.tape strong { display:block; font-size:1.45em; color:var(--gold); padding:.15em 0; background:#09285b }.tape i { display:block; height:1.5em; border-top:2px solid #d9ecff; margin:0 .5em; position:relative }.tape i:nth-of-type(even) { width:65%; margin-left:auto }.tape i::after { content:attr(data-tick); position:absolute; left:105%; top:-.7em; font-size:.55em }.stall-band { background:#c72235; color:white; font-size:.52em; padding:.35em; margin-top:1em; letter-spacing:.1em }.tape::after { content:''; position:absolute; top:47%; left:0; right:0; border:2px solid var(--gold); box-shadow:0 0 8px #ffd23f; }.tape#speedTape { left:.35%; }.tape#altTape { right:.35%; }
+#panel { left:0; right:0; transform:none; bottom:2.9%; width:100%; justify-content:center; padding:1.55em .5em .35em; background:#06152eea; border-color:#5cd9e980; gap:.2em; z-index:7 }.gauge { flex:0 0 6.1em !important; width:6.1em !important; height:6.1em !important; padding-top:1.05em !important }.gauge .needle { position:absolute; left:50%; top:16%; height:36%; width:2px; background:#ffdf62; transform-origin:50% 100%; transform:translateX(-50%) rotate(0deg); box-shadow:0 0 5px #ffdf62; z-index:2 }.gauge .needle::after { content:''; position:absolute; bottom:-.35em; left:-.2em; width:.4em; height:.4em; border-radius:50%; background:#fff }.gauge strong { position:relative; z-index:3; margin-top:.3em }.gauge b { position:relative; z-index:3 }
+#lamps { position:absolute !important; left:1%; right:1%; top:.22em; display:flex; align-items:center; justify-content:center; gap:.55em; border:0 !important; padding:0 !important; min-width:0 !important; font-size:.54em }#lamps b { color:var(--gold) }#lamps span { padding:.18em .35em; border:1px solid #87a7c8; color:#a7c5dc; border-radius:2px }#lamps span.active { background:#cf2938; color:white; border-color:#ff9388; box-shadow:0 0 8px #f23 }
+#hudFooter { position:absolute; bottom:0; left:0; width:100%; height:2.8%; background:#030c20f5; color:#e5f3ff; text-align:center; font-size:.55em; letter-spacing:.08em; padding:.38em; z-index:9 }#hudFooter span { color:var(--gold); margin-left:2em }
+#flightStats { width:min(62em,calc(100vw - 40em)); font-size:.52em; }
+#scoreboard { left:5.4em; }
+#timer { right:5.4em; }
+#checklist { left:5.4em; top:17%; }
+#choice { left:5.4em; right:auto; top:42%; width:19em; }
+#minimap { right:5.4em; top:12%; width:16%; }
+#airframe { right:5.4em; top:41%; width:16%; padding:.45em; }
+.plane-diagram { height:4.5em; }
+.plane-diagram svg { width:6em; height:4.3em; }

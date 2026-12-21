@@ -34,7 +34,7 @@
     speed:shot?57:34,heading:0,pitch:shot?0:0,bank:0,throttle:shot?.78:.45,gear:shot==='landing'?1:0,
     controls:{pitch:0,bank:0,throttle:shot?.78:.45},time:84,clock:0,dt:0,stall:false,brake:false,boost:false,
     feedback:'',feedbackAge:10,lastHit:true,courseDone:shot==='landing',cameraMode:shot==='cockpit'?'cockpit':'chase',fuel:shot==='crisis'?12:100,hull:shot==='crisis'?68:100,verticalSpeed:0,wind:0,
-    choice:shot==='crisis'?{type:'fuel',remaining:8}:null,choiceClock:0,choiceIndex:0,stormTime:0
+    choice:shot==='crisis'?{type:'storm',remaining:8}:null,choiceClock:0,choiceIndex:0,stormTime:0
   };
   let terrain,updateSky,plane,gateUpdate,streaks;
   state.time=levels[state.level].time;
@@ -131,10 +131,10 @@
       state.next=1;state.heading=.08;state.bank=.08;state.pitch=.012;state.speed=61;state.throttle=.8;state.controls.throttle=.8;
     } else if (state.shot==='crisis') {
       const gate=current.gates[1];
-      state.position.set(gate.east+7,gate.alt+5,-gate.distance+105);
-      state.next=1;state.heading=.13;state.bank=-.34;state.pitch=.018;state.speed=64;state.throttle=.52;state.controls.throttle=.52;state.fuel=12;state.hull=68;
+      state.position.set(gate.east+13,gate.alt+10,-gate.distance+82);
+      state.next=1;state.heading=.2;state.bank=-.58;state.pitch=-.035;state.speed=27;state.throttle=.52;state.controls.throttle=.52;state.fuel=12;state.hull=68;state.gearDamage=1;state.stall=true;state.time=42;
     }
-    state.time=current.time-(state.clock%18);
+    state.time=state.shot==='crisis'?42:current.time-(state.clock%18);
     state.distance=-state.position.z;
   }
   function follow(dt) {
@@ -171,9 +171,9 @@
     camera.updateProjectionMatrix();
     plane.root.position.copy(state.position);
     plane.root.rotation.set(state.pitch,state.heading,state.bank*.72,'YXZ');
-    plane.animate(state.clock,state.speed,state.gear);
+    plane.animate(state.clock,state.speed,state.gear,!!state.gearDamage);
     const ground=terrain(state.position.x,-state.position.z);
-    if (!isCockpit) camera.position.y=Math.max(camera.position.y,ground+9);
+    if (!isCockpit && !state.shot) camera.position.y=Math.max(camera.position.y,ground+9);
   }
   function step(dt) {
     state.dt=Math.min(dt,.05);
@@ -239,7 +239,7 @@
     const type=state.choice.type;
     if (type==='storm' && option===1) { state.score+=300;state.fuel=Math.max(0,state.fuel-15);state.stormTime=9;state.feedback='STORM SHORTCUT  +300'; }
     else if (type==='fuel' && option===1) { state.score=Math.max(0,state.score-200);state.fuel=Math.min(100,state.fuel+38);state.feedback='MAIL DROP  −200 · FUEL +38'; }
-    else state.feedback=type==='storm'?'SAFE ROUTE':'PRESS ON';
+    else state.feedback=type==='storm'?'SAFE ROUTE  +0 · FUEL SAVED':'PRESS ON';
     state.feedbackAge=0;state.choice=null;state.choiceClock=0;
   }
   function key(event,down) {
